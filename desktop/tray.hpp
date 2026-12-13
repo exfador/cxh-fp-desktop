@@ -9,6 +9,7 @@ inline constexpr UINT callback = WM_APP + 21, delivery = WM_APP + 22,
 inline constexpr UINT_PTR watchTimer = 31, nextTimer = 32;
 inline const UINT taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
 inline string headline(const string &kind, bool en) {
+  if (kind == "connection") return en ? "Connection issue" : "Ошибка подключения";
   if (kind == "message")
     return en ? "New message" : "Новое сообщение";
   if (kind == "paid")
@@ -225,6 +226,7 @@ struct Tray {
     case NIN_BALLOONUSERCLICK: {
       reveal();
       auto target = current.test   ? "notifications"
+                    : current.kind == "connection" ? "settings"
                     : current.peer ? "messages"
                                    : "orders";
       next();

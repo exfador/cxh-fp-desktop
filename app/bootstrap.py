@@ -14,29 +14,44 @@ from first_setup import first_setup
 
 
 def run_cardinal() -> None:
-    configuration = load_configuration()
-    cardinal = Cardinal(
-        configuration.main,
-        configuration.delivery,
-        configuration.response,
-        configuration.raw_response,
-        VERSION,
-    )
+    desktop = Path("runtime/python311._pth").is_file()
+    if desktop:
+        from app import desktop_live
+
+    try:
+        configuration = load_configuration()
+        cardinal = Cardinal(
+            configuration.main,
+            configuration.delivery,
+            configuration.response,
+            configuration.raw_response,
+            VERSION,
+        )
+    except (Exception, SystemExit) as exc:
+        if desktop:
+            desktop_live.startup_failure(exc)
+        raise
     from app.console_status import log_ready
     from app.shutdown import coordinator
 
     shutdown = coordinator()
     shutdown.bind(cardinal)
-    cardinal.init()
+    if desktop:
+        desktop_live.observe(cardinal, shutdown.requested)
+        ready = desktop_live.start(cardinal, shutdown.requested)
+    try:
+        cardinal.init()
+    except Exception as exc:
+        if desktop:
+            desktop_live.startup_failure(exc)
+        raise
     shutdown.discover()
     if shutdown.requested.is_set():
         return
     from app.updates.health import mark_healthy
 
-    if Path("runtime/python311._pth").is_file():
-        from app.desktop_live import start
-
-        start(cardinal, shutdown.requested)
+    if desktop:
+        ready.set()
     mark_healthy(Path.cwd())
     log_ready(cardinal)
     cardinal.run()

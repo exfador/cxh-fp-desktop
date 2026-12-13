@@ -35,7 +35,7 @@ const desktopUpdates = (() => {
     ),
   });
   const command = (op) =>
-    window.chrome.webview.postMessage({
+    cxhBridge.postMessage({
       id: ++seq,
       action: "desktopUpdate",
       op,
@@ -73,7 +73,7 @@ const desktopUpdates = (() => {
         state.phase === "ready" || state.phase === "available",
       );
   }
-  window.chrome.webview.addEventListener("message", ({ data }) => {
+  cxhBridge.addEventListener("message", ({ data }) => {
     if (!data.desktopUpdate) return;
     const was = state.phase;
     state = data.desktopUpdate;
@@ -92,6 +92,6 @@ const desktopUpdates = (() => {
     if (state.phase === "ready" && was !== "ready")
       toast(labels().ready, "done");
   });
-  command("state");
+  if (!deviceApp) command("state");
   return { layout, command, mark };
 })();

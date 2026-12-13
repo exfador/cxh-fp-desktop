@@ -1,0 +1,230 @@
+.hero {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #f5fbff;
+  background:
+    radial-gradient(ellipse at 9% 0%, #16405b99, transparent 64%),
+    linear-gradient(115deg, #0b2238, #051525 48%, #031427);
+}
+.hero .mascot {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  pointer-events: none;
+  height: 100%;
+  aspect-ratio: 1942 / 809;
+  max-width: 70%;
+  background: url("data:image/jpeg;base64,@@HERO@@") 28% center / cover
+    no-repeat;
+  mask-image: linear-gradient(90deg, transparent 6%, #000 40%);
+}
+.hero .intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 56%;
+  padding: clamp(22px, 3cqw, 36px) 0 clamp(22px, 3cqw, 36px)
+    clamp(22px, 3.8cqw, 54px);
+  min-height: clamp(226px, 26cqw, 296px);
+  overflow-wrap: anywhere;
+}
+.hero .state {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #badbff17;
+  color: #c9e6fa;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.hero .state .dot {
+  box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent);
+}
+.hero .state:where(.active) {
+  color: #78f3cd;
+  background: #15c19823;
+}
+.hero .state:where(.failed) {
+  color: #ffc4bd;
+  background: #ff746326;
+}
+.hero .intro h2 {
+  font-size: clamp(28px, 4cqw, 40px);
+  line-height: 1.16;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin: 14px 0 7px;
+  text-wrap: balance;
+}
+.hero .intro p {
+  color: #c5d8e9;
+  font-size: clamp(14px, 1.8cqw, 16px);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+.hero .actions {
+  margin-top: 22px;
+  max-width: 100%;
+}
+.hero .actions button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 11px;
+}
+.hero .primary {
+  color: #042139;
+  background: linear-gradient(115deg, #9ce9ff, #72ccff);
+  box-shadow: 0 4px 20px #0098ff24;
+}
+.hero .secondary {
+  color: #e8f4ff;
+  background: #d3ebff1a;
+}
+.hero .secondary:hover {
+  background: #d3ebff30;
+}
+.hero .stop-bot:hover {
+  background: #ff74632b;
+  color: #ffc4bd;
+}
+.seller,
+.seller-face,
+.funds {
+  display: flex;
+  align-items: center;
+}
+.seller {
+  max-width: 100%;
+  gap: 13px;
+  margin: 14px 0 5px;
+}
+.seller-face {
+  position: relative;
+  justify-content: center;
+  flex: none;
+  width: clamp(42px, 6cqw, 58px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #254964;
+  font-size: 21px;
+  font-weight: 600;
+}
+.seller-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.seller > div {
+  min-width: 0;
+}
+.hero .seller h2 {
+  margin: 0 0 3px;
+  font-size: clamp(24px, 3.35cqw, 34px);
+}
+.seller-info,
+.funds span {
+  font-size: 13px;
+  font-weight: 400;
+  color: #c5d8e9;
+}
+.hero .funds {
+  padding: 5px 8px;
+  min-height: 36px;
+  margin-left: -8px;
+  max-width: 100%;
+  color: #f5fbff;
+  justify-content: flex-start;
+  gap: 6px clamp(9px, 1.4cqw, 16px);
+  flex-wrap: wrap;
+}
+.funds strong {
+  font-size: clamp(15px, 1.9cqw, 18px);
+}
+.funds svg {
+  color: #93dcff;
+}
+.hero .funds:hover {
+  background: #ffffff16;
+}
+.hero .intro:has(.funds) .actions {
+  margin-top: 14px;
+}
+@container (max-width: 720px) {
+  .hero .actions {
+    gap: 8px;
+  }
+  .hero .actions button {
+    gap: 7px;
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .seller {
+    gap: 10px;
+  }
+  .seller-info {
+    font-size: 12px;
+  }
+}
+@container (max-width: 579px) {
+  .hero .mascot {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    mask-image: linear-gradient(black 88%, transparent);
+  }
+  .hero .intro {
+    min-height: 0;
+    width: 100%;
+    padding: 10px 5cqw 18px;
+  }
+  .hero .state {
+    position: absolute;
+    top: 12px;
+    left: 4cqw;
+    font-size: 12px;
+    padding: 4px 10px;
+    background: #041323db;
+  }
+  .hero .intro h2 {
+    margin-top: 0;
+    font-size: clamp(22px, 6cqw, 28px);
+  }
+  .seller {
+    margin-top: 0;
+  }
+  .hero .seller h2 {
+    font-size: clamp(20px, 5.3cqw, 24px);
+  }
+  .hero .actions {
+    width: 100%;
+    margin-top: 16px;
+  }
+  .hero .actions button {
+    flex: 1 1 0;
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 350px) {
+  .hero .actions button {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .hero .actions svg {
+    width: 16px;
+    height: 16px;
+  }
+  .hero .funds span {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}

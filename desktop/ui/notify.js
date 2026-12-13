@@ -5,9 +5,11 @@ const notifications = (() => {
     paid: ["CreditCard", t("Оплата заказа", "Order paid")],
     closed: ["CircleCheck", t("Завершение заказа", "Order completed")],
     refund: ["RotateCcw", t("Возвраты", "Refunds")],
+    connection: ["TriangleAlert", t("Ошибки подключения", "Connection errors")],
     review: ["Star", t("Отзывы", "Reviews")],
   });
   const tones = () => ({
+    alert: t("Сигнал", "Alert"),
     drop: t("Капля", "Droplet"),
     coins: t("Монеты", "Coins"),
     chord: t("Аккорд", "Chord"),
@@ -51,6 +53,91 @@ const notifications = (() => {
       ${flip(key, label, rule.on, !n.enabled)}
     </div>`;
   }
+  const channel = "https://t.me/coxerhub_ch";
+  const channelTitle = () => t("Актуальные ссылки COXERHUB", "COXERHUB links");
+  function channelButton() {
+    return btn(
+      "notice:channel",
+      "SquareArrowOutUpRight",
+      t("Открыть канал", "Open channel"),
+      "project-open",
+      `title="${channel}"`,
+    );
+  }
+  function reminder() {
+    return `<section class="project-note" aria-labelledby="project-title">
+      <div class="project-content">
+        <span class="project-icon">${icon("Send", 22)}</span>
+        <div class="project-copy" role="status">
+          <h2 id="project-title">${channelTitle()}</h2>
+          <p>${t(
+            "Общий чат продавцов, инструкции, боты и плагины — в одном канале Telegram.",
+            "Find the latest seller chat link, guides, bots and plugins in one Telegram channel.",
+          )}</p>
+        </div>
+        ${channelButton()}
+        ${sq("notice:dismiss", "X", t("Скрыть до завтра", "Hide until tomorrow"))}
+      </div>
+    </section>`;
+  }
+  let shownDay = 0;
+  let shownOn = "";
+  let frame = 0;
+  function dismiss() {
+    shownOn = "";
+    $(".project-note")?.remove();
+  }
+  async function openChannel() {
+    try {
+      await inbox.request("link", { url: channel });
+      dismiss();
+    } catch {
+      toast(
+        t("Не удалось открыть канал. ", "Could not open channel. ") + channel,
+        "error",
+      );
+    }
+  }
+  function checkReminder() {
+    frame = 0;
+    if (
+      !m.notify?.projectLinks ||
+      document.hidden ||
+      page === "messages" ||
+      page === "notifications" ||
+      pending ||
+      interacting() ||
+      scrollY > 1 ||
+      document.activeElement?.matches("input,textarea,[contenteditable=true]")
+    )
+      return;
+    const header = $(".wrap > .header");
+    if (!header || !header.getClientRects().length) return;
+    const now = new Date();
+    const day =
+      now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    if (day === shownDay || day === m.notify.projectDay) return;
+    dismiss();
+    header.insertAdjacentHTML("afterend", reminder());
+    shownOn = page;
+    shownDay = day;
+    motion.enter($(".project-note"), 0, -6);
+    update("projectDay", day);
+  }
+  function scheduleReminder() {
+    if (!frame) frame = requestAnimationFrame(checkReminder);
+  }
+  function mount() {
+    if (page !== shownOn || !m.notify.projectLinks) shownOn = "";
+    if (shownOn)
+      $(".wrap > .header").insertAdjacentHTML("afterend", reminder());
+    scheduleReminder();
+  }
+  document.addEventListener("visibilitychange", scheduleReminder);
+  document.addEventListener("scrollend", scheduleReminder);
+  dialog.addEventListener("close", scheduleReminder);
+  window.addEventListener("focus", scheduleReminder);
+  setInterval(scheduleReminder, 60000);
   function layout() {
     const n = m.notify,
       active = Object.keys(events()).filter((k) => n[k].on).length;
@@ -64,7 +151,7 @@ const notifications = (() => {
       <section class="panel notice-config">
         <div class="notice-main">
           <div class="row notice-heading">${badge(n.enabled ? "Bell" : "BellOff")}
-            <div class="grow"><h2>${all}</h2><small>${!n.enabled ? t("Выключены для всех событий", "Off for all events") : !active ? t("Все события отключены", "All events are off") : t("Включено событий", "Enabled events") + " · " + active + " / 5"}</small></div>
+            <div class="grow"><h2>${all}</h2><small>${!n.enabled ? t("Выключены для всех событий", "Off for all events") : !active ? t("Все события отключены", "All events are off") : t("Включено событий", "Enabled events") + " · " + active + " / " + Object.keys(events()).length}</small></div>
             ${flip("enabled", all, n.enabled)}
           </div>
           <div class="actions">
@@ -80,6 +167,14 @@ const notifications = (() => {
           <div class="notice-block"><div class="between"><strong>${show}</strong>${flip("preview", show, n.preview, !n.enabled)}</div><small>${n.preview ? t("Показывать начало сообщения", "Show a short preview") : t("Показывать только имя", "Show only the sender")}</small></div>
           <div class="notice-block"><div class="between"><strong>${tray}</strong>${flip("tray", tray, n.tray)}</div><small>${n.tray ? t("Крестик скроет панель в трей", "Close hides the panel") : t("Крестик завершит работу панели", "Close exits the panel")}</small></div>
         </div>
+      </section>
+      <section class="panel project-settings">
+        <div class="grow">
+          <h2>${channelTitle()}</h2>
+          <small>${t("Раз в день показывать в приложении ссылку на канал в Telegram.", "Show a daily reminder in the app with the Telegram channel link.")}</small>
+        </div>
+        ${channelButton()}
+        ${flip("projectLinks", t("Напоминать о ссылках COXERHUB", "Daily COXERHUB links reminder"), n.projectLinks)}
       </section>
       <section class="panel notice-types">
         <div class="notice-title"><h2>${t("События и звуки", "Events and sounds")}</h2><small>${t("Кнопка с папкой добавляет свой звук", "Use the folder button to choose your sound")}</small></div>
@@ -102,6 +197,8 @@ const notifications = (() => {
   let control = 0;
   function command(id) {
     const [op, key] = id.split("-");
+    if (op === "dismiss") return dismiss();
+    if (op === "channel") return openChannel();
     if (op === "flip") {
       const current = m.notify[key];
       return update(
@@ -117,13 +214,13 @@ const notifications = (() => {
       return;
     }
     const request = { op: op === "play" ? "preview" : op, key };
-    window.chrome.webview.postMessage({
+    cxhBridge.postMessage({
       id: (control = ++seq),
       action: "noticeControl",
       data: request,
     });
   }
-  window.chrome.webview.addEventListener("message", ({ data }) => {
+  cxhBridge.addEventListener("message", ({ data }) => {
     if (data.noticeResult === control && !data.ok)
       toast(
         t(
@@ -133,7 +230,9 @@ const notifications = (() => {
         "error",
       );
     if (
-      ["messages", "orders", "notifications"].includes(data.noticeTarget) &&
+      ["messages", "orders", "notifications", "settings"].includes(
+        data.noticeTarget,
+      ) &&
       !dialog.open
     ) {
       if (page !== data.noticeTarget)
@@ -203,5 +302,5 @@ const notifications = (() => {
       );
     }
   });
-  return { layout, command };
+  return { layout, command, mount };
 })();

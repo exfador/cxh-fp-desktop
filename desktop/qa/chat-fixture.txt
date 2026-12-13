@@ -20,22 +20,35 @@ class TestInbox:
         assert seller in (91,1,2)
         return SimpleNamespace(id=seller,profile_photo=test_photo(seller),online=True,banned=False,
             username={91:self.username,1:"Northwind • тест",2:"Andromeda"}[seller],
-            get_lots=lambda:range(38 if seller==91 else 4),
+            get_lots=lambda:[SimpleNamespace(id=n+100,description=f"Лот {n} · Game coins",server="West",
+                subcategory=SimpleNamespace(fullname="Roblox" if n%2 else "RPG"),amount=30-n if n<30 else 1,
+                price=100+n,currency=SimpleNamespace(name="RUB"),auto=bool(n%2)) for n in range(38 if seller==91 else 4)],
             get_sorted_lots=lambda mode:range(7 if seller==91 else 2))
+    def method(self, method, path, headers, params, **kwargs):
+        assert path == "orders/" and method in ("get","post")
+        before = params.get("continue")
+        assert before in (None,"more")
+        title = '<div class="user-link-name">Store</div><h1 class="page-header">Мои покупки</h1>'
+        html = (title + '<input name="continue" value="more">') if not before else ""
+        for key, name, state, price, item in ([("DEMO0042","Northwind","", "149.90", "Roblox · 400 Robux"),("BUY00002","Sapphire","info","3 400","Игровая валюта")] if not before else [("BUY00003","Amber","warning","260","Золотые монеты")]):
+            html += f'<a class="tc-item {state}"><div class="tc-order">#{key}</div><div class="order-desc"><div>{item}</div><div class="text-muted">Игры</div></div><div class="media-user-name"><span data-href="/users/1/">{name}</span></div><div class="tc-price">{price} ₽</div><div class="tc-date-time">сегодня, 10:30</div>{test_portrait(2)}</a>'
+        return SimpleNamespace(content=html.encode())
     def get_order(self, key):
-        assert key in ("DEMO0042","SALE0003","MISS0001","WAIT0001")
+        assert key in ("DEMO0042","SALE0003","SALE0000","MISS0001","WAIT0001","BUY00002","BUY00003")
         if key == "MISS0001":
             raise RuntimeError("offline")
         if key == "WAIT0001":
             import time
             time.sleep(.45)
-        buying = key != "SALE0003"
+        buying = not key.startswith("SALE")
         return SimpleNamespace(id=key,buyer_id=91 if buying else 1,seller_id=1 if buying else 91,
             buyer_username=self.username if buying else "Northwind • тест",
             seller_username="Northwind • тест" if buying else self.username,
             sum=149.90 if buying else 128.50,currency=SimpleNamespace(name="RUB"),amount=2,
             short_description="Подписка на 30 дней" if buying else "Тестовый лот <b>&",
             subcategory=SimpleNamespace(name="Игры · Подписки"),status=SimpleNamespace(name="CLOSED" if buying else "PAID"),
+            player="GameFox_7",server=SimpleNamespace(name="EU West"),side=SimpleNamespace(name="Alliance"),
+            lot_params=[("Robux","400"), ("Способ","Game Pass"), ("Пароль","NOT_FOR_DISPLAY")],
             review=SimpleNamespace(stars=5) if buying else None,order_secrets=["NOT_FOR_DISPLAY"])
     def get_sells(self, cursor=None):
         from Utils.funpay_time import funpay_now

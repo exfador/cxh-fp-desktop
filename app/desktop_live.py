@@ -107,7 +107,154 @@ def _rule(bot, data, delivery):
             candidate.unlink(missing_ok=True)
 
 
+HEALTH = RUN / "desktop-health.json"
+_recheck = threading.Event()
+
+
+def _issue(exc, telegram=False):
+    if getattr(exc, "error_code", None) in (401, 404) and telegram:
+        return "telegram"
+    if type(exc).__name__ in ("UnauthorizedError", "AccountNotInitiatedError"):
+        return "funpay"
+    if type(exc).__name__ == "ProxyError":
+        return "tgProxy" if telegram else "shopProxy"
+    return "tgNetwork" if telegram else "shopNetwork"
+
+
+def _report(issues):
+    try:
+        _local(HEALTH)
+        write_state(HEALTH, {"time": int(time.time()), "issues": sorted(issues)})
+    except (OSError, ValueError, Rejected):
+        pass
+
+
+def startup_failure(error):
+    if isinstance(error, SystemExit):
+        _report(["shopProxy"])
+    elif isinstance(error, ValueError) and "token" in str(error).lower():
+        _report(["telegram"])
+    elif getattr(error, "error_code", None) in (401, 404):
+        _report(["telegram"])
+    elif type(error).__name__ in ("UnauthorizedError", "ProxyError"):
+        _report([_issue(error)])
+    else:
+        _report(["launch"])
+
+
+def _observe(bot, stopping):
+    previous = None
+    last_write = next_telegram = 0
+    tg_issue = None
+    while not stopping.is_set():
+        now = time.time()
+        issues = set()
+        account = bot.account
+        err = getattr(account, "link_error", None)
+        ok = getattr(account, "link_ok_time", now)
+        if err is not None and getattr(account, "link_error_time", 0) > ok:
+            kind = _issue(err)
+            if kind != "shopNetwork" or now - ok >= 45:
+                issues.add(kind)
+        client = getattr(getattr(bot, "telegram", None), "bot", None)
+        if _recheck.is_set():
+            _recheck.clear()
+            next_telegram = 0
+        if client is not None and now >= next_telegram:
+            try:
+                client.get_me()
+                tg_issue = None
+            except Exception as exc:
+                tg_issue = _issue(exc, True)
+            next_telegram = now + (90 if tg_issue else 300)
+        if tg_issue:
+            issues.add(tg_issue)
+        if issues != previous or now - last_write >= 60:
+            _report(issues)
+            last_write, previous = now, issues
+        if stopping.wait(5):
+            break
+
+
+def observe(bot, stopping):
+    _report([])
+    threading.Thread(target=_observe, args=(bot, stopping), name="desktop-health", daemon=True).start()
+
+
+def _template(bot, data):
+    from app.config_store import write_config
+
+    section = data["section"]
+    fields = {
+        "Greetings": {"onlyNewChats", "ignoreSystemMessages", "greetingsCooldown", "greetingsText"},
+        "OrderConfirm": {"sendReply", "replyText"},
+        "ReviewReply": {f"star{i}Reply{suffix}" for i in range(1, 6) for suffix in ("", "Text")},
+    }
+    values = data["values"]
+    if not values or not isinstance(values, dict) or not values.keys() <= fields.get(section, set()):
+        raise Rejected("invalid")
+    for key, value in values.items():
+        if not isinstance(value, str) or not value.strip() or len(value.encode()) > 12000:
+            raise Rejected("invalid")
+        if key == "greetingsCooldown":
+            if not re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,6})?", value):
+                raise Rejected("invalid")
+        elif not key.endswith("Text") and value not in ("0", "1"):
+            raise Rejected("invalid")
+    with settings_history.LOCK:
+        _check(Path(MAIN_CONFIG), data)
+        config = bot.MAIN_CFG[section]
+        previous = {key: config.get(key, "") for key in values}
+        try:
+            config.update(values)
+            write_config(bot.MAIN_CFG, MAIN_CONFIG)
+        except Exception:
+            config.update(previous)
+            raise
+
+
+def _proxy(bot, data):
+    from app.config_store import write_config
+    from Utils.cardinal_tools import validate_proxy, build_proxy
+
+    section = data["section"]
+    address = data["address"]
+    if section not in ("Proxy", "Telegram") or type(data["check"]) is not bool:
+        raise Rejected("invalid")
+    if address:
+        if not isinstance(address, str) or any(c.isspace() for c in address):
+            raise Rejected("invalid")
+        address = build_proxy(*validate_proxy(address))
+    route = {"http": address, "https": address} if address else {}
+    if section == "Telegram":
+        from telebot import apihelper
+    with settings_history.LOCK:
+        _check(Path(MAIN_CONFIG), data)
+        values = {"proxy": address}
+        if section == "Proxy":
+            values.update(enable="1" if address else "0",
+                          check="1" if address and data["check"] else "0")
+        config = bot.MAIN_CFG[section]
+        previous = {key: config.get(key, "") for key in values}
+        try:
+            config.update(values)
+            write_config(bot.MAIN_CFG, MAIN_CONFIG)
+        except Exception:
+            config.update(previous)
+            raise
+        if section == "Proxy":
+            bot.proxy = route
+            bot.account.proxy = route
+        else:
+            apihelper.proxy = route or None
+    _recheck.set()
+
+
 def _apply(bot, action, data):
+    if action == "template":
+        return _template(bot, data)
+    if action == "proxy":
+        return _proxy(bot, data)
     if action == "ping":
         return
     if action in ("flag", "plugin") and type(data["on"]) is not bool:
@@ -138,7 +285,7 @@ def _apply(bot, action, data):
         raise Rejected("invalid")
 
 
-def _consume(bot, stopping):
+def _consume(bot, stopping, ready):
     RESULT.unlink(missing_ok=True)
     os.replace(REQUEST, WORK)
     try:
@@ -155,6 +302,8 @@ def _consume(bot, stopping):
     try:
         if stopping.is_set() or not 0 < command["deadline"] - time.time() <= 6:
             raise Rejected("live")
+        if not ready.is_set() and command["action"] != "proxy":
+            raise Rejected("live")
         _apply(bot, command["action"], command["data"])
     except Rejected as exc:
         error = str(exc)
@@ -165,7 +314,7 @@ def _consume(bot, stopping):
     write_state(RESULT, {"id": identifier, "error": error})
 
 
-def _serve(bot, stopping):
+def _serve(bot, stopping, ready):
     _local(RUN)
     RUN.mkdir(exist_ok=True)
     path = RUN / "desktop-live.lock"
@@ -179,7 +328,7 @@ def _serve(bot, stopping):
             while not stopping.wait(0.05):
                 try:
                     if REQUEST.is_file():
-                        _consume(bot, stopping)
+                        _consume(bot, stopping, ready)
                 except (OSError, ValueError, TypeError, KeyError, RecursionError, Rejected):
                     continue
         finally:
@@ -187,6 +336,6 @@ def _serve(bot, stopping):
 
 
 def start(bot, stopping):
-    thread = threading.Thread(target=_serve, args=(bot, stopping), name="desktop-live", daemon=True)
-    thread.start()
-    return thread
+    ready = threading.Event()
+    threading.Thread(target=_serve, args=(bot, stopping, ready), name="desktop-live", daemon=True).start()
+    return ready

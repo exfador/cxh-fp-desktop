@@ -18,7 +18,7 @@
     const [base, shade] = palette[id % palette.length];
     const shape =
       id === "91"
-        ? '<path d="M22 30l18 9 10-18 10 18 18-9-6 34H28z" fill="#fcfcff"/><path d="M30 74h40" stroke="#fcfcff" stroke-width="6"/>'
+        ? '<text x="50" y="71" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="600" font-size="62" fill="white">Т</text>'
         : `<circle cx="50" cy="104" r="36" fill="${shade}"/><path d="M22 50V26l14 7Q50 25 64 33L78 26V50A28 24 0 0 1 22 50" fill="#fff3de"/><g fill="${shade}"><circle cx="39" cy="48" r="4"/><circle cx="61" cy="48" r="4"/><path d="M45 55h10l-5 5z"/></g>`;
     return (
       "data:image/svg+xml," +
@@ -101,6 +101,34 @@
     await click("page:" + key);
     expect($("h1").textContent === pages()[key][1], "page " + key);
   };
+  function checkShopBanner(id) {
+    const hero = $(".hero");
+    const art = $(".hero .mascot");
+    const box = hero.getBoundingClientRect();
+    const scene = art.getBoundingClientRect();
+    const buttons = Array.from(hero.querySelectorAll(".actions button"));
+    expect(
+      getComputedStyle(art).backgroundImage.startsWith('url("data:image/jpeg;base64,') &&
+        scene.width > 0 &&
+        scene.height > 0,
+      "embedded store illustration " + id,
+    );
+    expect(
+      buttons.length === 2 &&
+        buttons.every((button) => {
+          const rect = button.getBoundingClientRect();
+          return (
+            rect.width > 0 &&
+            button.scrollWidth <= button.clientWidth + 1 &&
+            rect.left >= box.left &&
+            rect.right <= box.right &&
+            rect.bottom <= box.bottom &&
+            (rect.top >= scene.bottom || rect.right <= box.left + box.width * 0.56 + 1)
+          );
+        }),
+      "shop controls fit beside or below illustration " + id,
+    );
+  }
   function checkRows(id) {
     const groups = document.querySelectorAll(".entries:has(>button.entry)");
     for (const group of groups) {
@@ -159,6 +187,68 @@
   if (!m.root?.includes("desktop-qa-run-")) return;
   try {
     expect(!m.configured, "clean start");
+    checkShopBanner("setup");
+    for (let i = 0; i < 80 && !$(".project-note"); i++) await pause(25);
+    await settle();
+    const projectToday = m.notify.projectDay;
+    const projectDate = new Date();
+    expect(
+      m.notify.projectLinks &&
+        projectToday ===
+          projectDate.getFullYear() * 10000 +
+            (projectDate.getMonth() + 1) * 100 +
+            projectDate.getDate() &&
+        $(".project-note")?.textContent.includes("COXERHUB"),
+      "daily project reminder in local time",
+    );
+    fits("daily project reminder");
+    const linkRequests = [];
+    const realRequest = inbox.request;
+    inbox.request = async (mode, params) => linkRequests.push([mode, params.url]);
+    try {
+      await click("notice:channel");
+      expect(
+        linkRequests.length === 1 &&
+          linkRequests[0][0] === "link" &&
+          linkRequests[0][1] === "https://t.me/coxerhub_ch" &&
+          !$(".project-note"),
+        "links channel opens only on click",
+      );
+    } finally {
+      inbox.request = realRequest;
+    }
+    render();
+    await pause(85);
+    expect(!$(".project-note"), "same day after remount");
+    const realDate = window.Date;
+    const tomorrow = new realDate();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    try {
+      window.Date = class extends realDate {
+        constructor(...args) {
+          super(...(args.length ? args : [tomorrow.getTime()]));
+        }
+      };
+      window.dispatchEvent(new Event("focus"));
+      for (let i = 0; i < 80 && !$(".project-note"); i++) await pause(25);
+      await settle();
+      expect(
+        document.querySelectorAll(".project-note").length === 1 &&
+          m.notify.projectDay !== projectToday,
+        "new local day without restart",
+      );
+      await click("notice:dismiss");
+      window.dispatchEvent(new Event("focus"));
+      await pause(80);
+      expect(!$(".project-note"), "closed until next day");
+    } finally {
+      window.Date = realDate;
+    }
+    window.dispatchEvent(new Event("focus"));
+    for (let i = 0; i < 80 && !$(".project-note"); i++) await pause(25);
+    await settle();
+    await click("notice:dismiss");
+
     const icons = document.createElement("div");
     icons.style.cssText =
       "position:fixed;inset:0;pointer-events:none;opacity:0";
@@ -247,6 +337,7 @@
     await go("home");
     expect(true, "viewport " + innerWidth + "x" + innerHeight);
     fits("home");
+    checkShopBanner("configured");
     const dockVisible = innerWidth <= 760 && innerHeight > 540;
     expect(
       Boolean($(".quick-tabs").offsetWidth) === dockVisible,
@@ -431,6 +522,7 @@
         $(".card-value").textContent.includes("149,90") &&
         $(".card-status").textContent === "Завершён" &&
         $(".card-stars").textContent.includes("5 / 5") &&
+        $(".item-params")?.textContent.includes("GameFox_7") &&
         $(".card-product").textContent.includes("30 дней") &&
         !dialog.textContent.includes("NOT_FOR_DISPLAY"),
       "exact purchase details",
@@ -728,6 +820,7 @@
     await click("clear-search");
     expect($(".sale .portrait img"), "buyer photo in sale row");
     await click("sale:SALE0000");
+    await until(()=>$(".item-params")?.textContent.includes("GameFox_7"),"sale character");
     expect($(".buyer-identity .portrait img"), "buyer photo in sale details");
     expect(
       dialog.open &&
@@ -829,6 +922,22 @@
       $("#sort").value === "price-desc" && firstSale() === "sale:SALE0044",
       "restore FunPay sorting",
     );
+    await click("origin:purchases");
+    await until(()=>document.querySelectorAll(".sale").length===2, "purchases loaded");
+    expect($(".sale-caption").textContent.includes("2") && !stage.textContent.includes("SALE0044"),"purchase isolation");
+    await click("sale:DEMO0042");
+    await until(()=>$(".item-params")?.textContent.includes("GameFox_7"),"purchase character");
+    expect(dialog.textContent.includes("Northwind") && dialog.textContent.includes("Продавец") &&
+      dialog.textContent.includes("EU West") && dialog.textContent.includes("Robux") &&
+      dialog.textContent.includes("400") && !dialog.textContent.includes("NOT_FOR_DISPLAY"),"public purchase fields");
+    await click("close");
+    await click("purchases-more");
+    await until(()=>document.querySelectorAll(".sale").length===3, "purchase pagination");
+    input("query","sapphire");
+    expect($(".sale").textContent.includes("Sapphire") && document.querySelectorAll(".sale").length === 1,"search vendor");
+    await click("clear-search");
+    await click("origin:funpay");
+    expect(firstSale()==="sale:SALE0044","sales restored after purchases");
     await go("home");
     expect(firstSale() === "sale:SALE0000", "home stays chronological");
     await click("start");
@@ -838,6 +947,56 @@
       await settle();
     }
     expect(m.live && m.status === "active", "live connection");
+    await go("settings");
+    await click("connection:login");
+    expect(m.login && !m.startBot,"tray login without auto bot");
+    await click("connection:startBot");
+    expect(m.login && m.startBot,"autostart bot toggle");
+    await click("connection:login");
+    await click("connection:startBot");
+    expect(!m.login && !m.startBot,"startup opt out");
+    for(const service of ["shop","telegram"]){
+      await click("connection:"+service);
+      const addr="socks5://dummy:dummy-pw@192.0.2.1:1080";
+      input("route-address","invalid");
+      await click("connection:probe-"+service);
+      await until(()=>$("#route-result")?.classList.contains("warn"),"bad proxy");
+      input("route-address",addr);
+      await click("connection:probe-"+service);
+      await until(()=>$("#route-result")?.classList.contains("good"),"test proxy");
+      await commit();
+      expect(!dialog.open && m.network[service+"Active"] && m.network[service]==="socks5://192.0.2.1:1080" &&
+             !JSON.stringify(m).includes("dummy-pw") && !stage.textContent.includes("dummy-pw"),"redacted proxy "+service);
+      await click("connection:test-"+service);
+      await until(()=>document.querySelector('[data-service="'+service+'"] .good'),"active proxy test");
+      await click("connection:"+service);
+      await choose("route","direct");
+      await commit();
+      expect(!dialog.open && !m.network[service+"Active"] && m.live,"proxy disconnected "+service);
+    }
+
+    await go("catalog");
+    await until(()=>document.querySelectorAll("#lots-table .sale").length===38,"listing catalogue");
+    input("lots-search","Лот 32");
+    expect(document.querySelectorAll("#lots-table .sale").length===1,"listing search");
+    input("lots-search","");
+    await choose("lots-cat","Roblox");
+    expect(document.querySelectorAll("#lots-table .sale").length===19,"listing category");
+    await choose("lots-order","max");
+    expect($("#lots-table .sale").dataset.act==="listing:137","listing price sort");
+    await go("flags");
+    await click("template:Greetings");
+    input("template-text","Добрый день! <b>Тест</b>");
+    await commit();
+    expect(m.templates.greetingsText==="Добрый день! <b>Тест</b>" && m.live,"live greeting");
+    await click("template:ReviewReply");
+    input("template-text","Спасибо за пятёрку");
+    await choose("template-rating","4");
+    input("template-text","Спасибо за четыре");
+    await choose("template-rating","5");
+    expect($("#template-text").value==="Спасибо за пятёрку","review drafts");
+    await commit();
+    expect(m.templates.star4ReplyText==="Спасибо за четыре" && m.templates.star5ReplyText==="Спасибо за пятёрку","live review replies");
     await go("stock");
     expect(
       !stage.innerText.includes("остановите") &&
@@ -1093,6 +1252,22 @@
         !enabled("tray"),
       "notification defaults",
     );
+    expect(
+      enabled("projectLinks") &&
+        $(".project-settings .project-open")?.title === "https://t.me/coxerhub_ch" &&
+        !$(".project-note"),
+      "persistent channel shortcut",
+    );
+    await click("notice:flip-projectLinks");
+    expect(
+      !enabled("projectLinks") && enabled("enabled") && enabled("sound"),
+      "project reminder toggle independent of Windows",
+    );
+    await click("notice:flip-projectLinks");
+    expect(
+      enabled("projectLinks") && m.notify.projectDay === projectToday,
+      "toggle keeps the last reminder date",
+    );
     await click("notice:flip-refund");
     expect(
       !enabled("refund") &&
@@ -1237,6 +1412,12 @@
     );
     await click("close");
     await go("settings");
+    route({connectionIssues:["telegram","shopProxy","funpay"]});
+    expect($(".connection-warning")?.textContent.includes("токен") &&
+        $(".connection-warning").textContent.includes("Прокси") &&
+        $(".connection-warning").textContent.includes("вход"),"service specific warnings");
+    route({connectionIssues:[]});
+    expect(!$(".connection-warning"),"connection recovery");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     expect(
       $(".motion-pref").disabled === reduced,
@@ -1310,11 +1491,14 @@
         for (const key in pages()) {
           await go(key);
           fits(key + " " + lang + " " + theme);
+          if (key === "home") checkShopBanner(lang + " " + theme);
           if (key === "notifications") {
             expect(
               m.notify.message.file === "Мой сигнал.wav" &&
                 !m.notify.refund.on &&
                 m.notify.volume === 35 &&
+                m.notify.projectLinks &&
+                m.notify.projectDay === projectToday &&
                 !m.notify.tray,
               "persist sound and mutes",
             );

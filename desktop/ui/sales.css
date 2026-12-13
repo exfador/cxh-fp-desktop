@@ -1,12 +1,6 @@
 .sale-slot {
   display: contents;
 }
-.hero:has(.seller) {
-  padding-block: 22px;
-}
-.seller,
-.seller-face,
-.funds,
 .range,
 .metrics,
 .ratios,
@@ -14,65 +8,6 @@
 .sale-caption {
   display: flex;
   align-items: center;
-}
-.seller {
-  gap: 14px;
-  margin: 12px 0 7px;
-}
-.seller-face {
-  position: relative;
-  justify-content: center;
-  flex: none;
-  width: 56px;
-  height: 56px;
-  background: #22496e;
-  border-radius: 50%;
-  font-size: 23px;
-  font-weight: 600;
-  overflow: hidden;
-}
-.seller-face img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.seller > div {
-  min-width: 0;
-}
-.hero .seller h2 {
-  margin: 0 0 3px;
-  max-width: 100%;
-  font-size: 29px;
-}
-.seller-info,
-.funds span {
-  font-size: 13px;
-  font-weight: 400;
-  color: #c0d4e9;
-}
-.hero button.funds {
-  padding: 5px 8px;
-  min-height: 36px;
-  margin-left: -8px;
-  max-width: 100%;
-  color: #f6fcff;
-  justify-content: flex-start;
-  gap: 6px 15px;
-  flex-wrap: wrap;
-}
-.funds strong {
-  font-size: 17px;
-}
-.funds svg {
-  color: #a7daff;
-}
-.hero .funds:hover {
-  background: #ffffff16;
-}
-.hero .intro:has(.funds) .actions {
-  margin-top: 13px;
 }
 .balances {
   width: 100%;
@@ -274,43 +209,11 @@
   .sales-summary {
     padding: 16px 18px;
   }
-  .hero button.funds {
-    gap: 6px 10px;
-  }
-  .funds strong {
-    font-size: 15px;
-  }
   .sale {
     gap: 10px;
   }
 }
 @media (max-width: 730px) {
-  .hero .intro:has(.seller) {
-    width: 100%;
-  }
-  .seller {
-    max-width: 65%;
-    gap: 10px;
-  }
-  .seller-face {
-    width: 42px;
-    height: 42px;
-  }
-  .hero .seller h2 {
-    font-size: 23px;
-  }
-  .seller-info {
-    max-width: 100%;
-  }
-  .hero:has(.seller) .mascot {
-    width: 38%;
-    max-height: 175px;
-    background-size: 260px;
-    mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 73%);
-  }
-  .hero button.funds {
-    max-width: 68%;
-  }
   .metrics {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -331,27 +234,6 @@
   }
 }
 @media (max-width: 530px) {
-  .hero:has(.seller) {
-    padding: 17px 16px;
-  }
-  .seller {
-    max-width: 74%;
-  }
-  .hero:has(.seller) .mascot {
-    right: -2%;
-    width: 32%;
-    background-size: 190px;
-    background-position: center 0;
-    max-height: 125px;
-  }
-  .hero button.funds {
-    max-width: 100%;
-    gap: 6px 9px;
-  }
-  .funds span {
-    flex-basis: 100%;
-    text-align: left;
-  }
   .sales-summary {
     padding: 15px;
   }
@@ -398,26 +280,95 @@
   }
 }
 @media (max-width: 390px) {
-  .seller-face {
-    width: 32px;
-    height: 32px;
-    font-size: 15px;
-  }
-  .seller {
-    gap: 6px;
-    max-width: 87%;
-  }
-  .hero .seller h2 {
-    font-size: 21px;
-  }
-  .seller-info {
-    font-size: 12px;
-  }
   .range button {
     padding-inline: 4px;
   }
   .sale-caption {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+.item-params {
+  padding: 16px;
+  background: var(--field);
+  border-radius: var(--radius);
+  margin-top: 6px;
+}
+.item-params dl {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.item-params dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+}
+.item-params dt {
+  color: var(--sub);
+  font-size: 13px;
+}
+.item-params dd {
+  margin: 0;
+  font-weight: 600;
+  user-select: text;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#order-parameters {
+  gap: 8px;
+}
+@media (max-width: 550px) {
+  .order-switch .range {
+    width: 100%;
+    justify-content: space-around;
+  }
+  .order-switch .range button {
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+  .order-switch .range .rune {
+    display: none;
+  }
+}
+
+.lot-caption {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lot-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.lot-controls > * {
+  min-width: 0;
+}
+#lots-search {
+  background: var(--field);
+}
+#lots-table strong {
+  overflow-wrap: anywhere;
+}
+#lots-table .ic {
+  color: var(--accent);
+}
+@media (max-width: 740px) {
+  .lot-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  #lots-search {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 405px) {
+  .lot-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #lots-search {
+    grid-column: span 1;
   }
 }

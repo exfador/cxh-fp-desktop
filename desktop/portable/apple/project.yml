@@ -1,0 +1,92 @@
+name: COXERHUB
+options:
+  createIntermediateGroups: true
+settings:
+  base:
+    PRODUCT_NAME: COXERHUB
+    PRODUCT_BUNDLE_IDENTIFIER: com.coxerhub.shop
+    CURRENT_PROJECT_VERSION: 10200
+    MARKETING_VERSION: 1.2.0
+    SWIFT_VERSION: "5.0"
+    SWIFT_OBJC_BRIDGING_HEADER: Bridge.h
+    CLANG_CXX_LANGUAGE_STANDARD: c++17
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: COXERHUB
+    OTHER_LDFLAGS: ["$(inherited)", "-framework", "Python"]
+targets:
+  ShopPhone:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - Coxerhub.swift
+      - engine.cpp
+      - Bridge.h
+      - path: app
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    info:
+      path: Phone.plist
+      properties:
+        CFBundleDisplayName: COXERHUB
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.coxerhub.shop.check
+        UIBackgroundModes:
+          - fetch
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    dependencies:
+      - framework: Python.xcframework
+        embed: true
+        codeSign: true
+    postBuildScripts:
+      - name: Bundle Python standard library
+        shell: /bin/bash
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          source "$PROJECT_DIR/Python.xcframework/build/utils.sh"
+          install_python Python.xcframework app
+  ShopMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "12.0"
+    sources:
+      - Coxerhub.swift
+      - engine.cpp
+      - Bridge.h
+      - path: app
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        ARCHS: "arm64 x86_64"
+        ONLY_ACTIVE_ARCH: NO
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) /Library/Frameworks"
+schemes:
+  ShopPhone:
+    build:
+      targets:
+        ShopPhone: all
+  ShopMac:
+    build:
+      targets:
+        ShopMac: all

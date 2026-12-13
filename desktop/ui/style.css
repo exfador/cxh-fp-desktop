@@ -23,7 +23,6 @@
   --gap: 20px;
   --radius: 10px;
   --surface-radius: 16px;
-  --fox: url("data:image/jpeg;base64,@@FOX@@");
   --brand-logo: url("data:image/png;base64,@@BRAND@@");
   --brand-filter: invert(0.9) hue-rotate(180deg);
   scrollbar-width: thin;
@@ -228,14 +227,28 @@ aside {
   z-index: 5;
 }
 .brand {
-  font-size: 23px;
-  font-weight: 750;
-  letter-spacing: -0.045em;
-  padding: 1px 12px 30px;
-  gap: 11px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: 0.065em;
+  line-height: 1.25;
+  white-space: nowrap;
+  padding: 1px 0 30px 12px;
+  gap: 14px;
 }
-.brand b {
-  color: var(--accent);
+.brandmark {
+  width: 42px;
+  height: 42px;
+}
+@media (min-width: 951px) and (max-width: 1110px) {
+  .brand {
+    font-size: 17px;
+    padding-left: 8px;
+    gap: 11px;
+  }
+  .brandmark {
+    width: 38px;
+    height: 38px;
+  }
 }
 .brandmark,
 .loading::before {
@@ -331,96 +344,6 @@ main {
 }
 .panelhead button {
   font-size: 13px;
-}
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 20px;
-  border: 1px solid #264561;
-  background:
-    radial-gradient(ellipse at 63% 98%, #114271 0, transparent 58%),
-    linear-gradient(112deg, #102840, #071c38 68%, #03142c);
-  min-height: 215px;
-  padding: 28px 34px;
-  color: #f6fcff;
-  display: flex;
-  align-items: center;
-}
-.hero .mascot {
-  position: absolute;
-  inset: 0 -1% 0 auto;
-  width: 47%;
-  z-index: -1;
-  background: var(--fox) center -16px / 390px auto no-repeat;
-  mix-blend-mode: screen;
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 22%,
-    #000 82%,
-    transparent
-  );
-}
-.hero .orbit {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  opacity: 0.8;
-}
-.intro {
-  width: 60%;
-}
-.intro h2 {
-  font-size: 32px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 650;
-  margin: 12px 0 8px;
-}
-.intro p {
-  font-size: 15px;
-  color: #c0d4e9;
-  max-width: 49ch;
-}
-.intro .actions {
-  margin-top: 23px;
-}
-.hero button {
-  min-height: 42px;
-  padding: 10px 18px;
-}
-.hero .primary {
-  background: #84d9ff;
-  color: #06243b;
-}
-.hero .secondary {
-  color: #e5f1ff;
-  border: 1px solid #ffffff36;
-  background: #071e383d;
-}
-.hero .secondary:hover {
-  background: #ffffff19;
-}
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: #c1def7;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.015em;
-}
-.state .dot {
-  box-shadow: 0 0 0 4px #a0cbec1a;
-}
-.state.active {
-  color: #6ee6be;
-}
-.state.failed {
-  color: #ffacb4;
 }
 .strip {
   display: grid;
@@ -744,15 +667,6 @@ dialog h2 {
 .scrim {
   display: none;
 }
-@media (min-width: 1500px) {
-  .hero .mascot {
-    background-size: 410px;
-    right: 1%;
-  }
-  .hero {
-    min-height: 260px;
-  }
-}
 @media (max-width: 1110px) {
   :root {
     --rail: 200px;
@@ -763,9 +677,6 @@ dialog h2 {
   }
   aside {
     padding-inline: 9px;
-  }
-  .hero {
-    padding: 24px;
   }
   .strip button {
     padding: 10px 10px;
@@ -808,9 +719,6 @@ dialog h2 {
     background: #030a1577;
     z-index: 4;
   }
-  .hero .mascot {
-    right: 0;
-  }
 }
 @media (max-width: 730px) {
   .split {
@@ -818,20 +726,6 @@ dialog h2 {
   }
   .header time,
   .strip .ic {
-    display: none;
-  }
-  .intro {
-    width: 65%;
-  }
-  .intro h2 {
-    font-size: 26px;
-  }
-  .hero .mascot {
-    width: 42%;
-    background-position: center 0;
-    background-size: 340px;
-  }
-  .hero .secondary {
     display: none;
   }
   .strip button {
@@ -856,30 +750,6 @@ dialog h2 {
   }
   .header > .actions .theme {
     display: none;
-  }
-  .hero {
-    padding: 20px 18px;
-  }
-  .intro {
-    width: 100%;
-  }
-  .intro h2 {
-    font-size: 24px;
-    max-width: 62%;
-  }
-  .intro p {
-    font-size: 14px;
-    width: 73%;
-  }
-  .hero .mascot {
-    background-size: 230px;
-    background-position: center -5px;
-    mask-image: linear-gradient(black 95px, transparent 155px);
-    width: 44%;
-    right: -5%;
-  }
-  .intro .actions {
-    margin-top: 15px;
   }
   .strip small {
     font-size: 12px;
@@ -926,16 +796,6 @@ dialog h2 {
 main {
   padding-bottom: 24px;
 }
-.hero .mascot {
-  mask-image: radial-gradient(
-    ellipse 52% 95% at 50% 62%,
-    #000 55%,
-    transparent 87%
-  );
-}
-.hero .orbit {
-  mask-image: linear-gradient(to right, transparent 28%, #000 56%);
-}
 [aria-busy="true"] #stage {
   cursor: progress;
 }
@@ -954,20 +814,6 @@ main {
   }
   to {
     transform: scaleX(0.98);
-  }
-}
-@media (max-width: 730px) {
-  .hero .mascot {
-    mask-image: radial-gradient(ellipse at 50% 36%, #000 36%, transparent 84%);
-  }
-}
-@media (max-width: 530px) {
-  .hero .mascot {
-    mask-image: radial-gradient(
-      ellipse 53% 145px at 50% 36%,
-      #000 30%,
-      transparent 76%
-    );
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1030,23 +876,7 @@ main {
   }
 }
 
-@media (max-width: 730px) {
-  .hero .mascot {
-    max-height: 232px;
-    mask-image:
-      linear-gradient(#000 73%, transparent 100%),
-      linear-gradient(to right, transparent, #000 23%, #000 85%, transparent);
-    mask-composite: intersect;
-  }
-}
 @media (max-width: 530px) {
-  .hero .mascot {
-    max-height: 153px;
-    mask-image:
-      linear-gradient(#000 72%, transparent),
-      linear-gradient(to right, transparent, #000 29%, #000 77%, transparent);
-    mask-composite: intersect;
-  }
   .strip small {
     min-height: 36px;
   }
@@ -1148,33 +978,7 @@ aside .counter {
     padding-inline: 16px;
   }
 }
-@media (max-width: 730px) {
-  .hero .actions .secondary.stop-bot {
-    display: inline-flex;
-  }
-  .hero .actions:has(.stop-bot) {
-    gap: 7px;
-  }
-  .hero .actions:has(.stop-bot) button {
-    font-size: 13px;
-    padding: 8px 11px;
-    gap: 6px;
-    min-height: 40px;
-  }
-  .intro:has(.stop-bot) {
-    width: 100%;
-  }
-  .intro:has(.stop-bot) p {
-    max-width: 63%;
-  }
-}
 @media (max-width: 390px) {
-  .hero .actions:has(.stop-bot) button {
-    padding-inline: 9px;
-  }
-  .hero .actions:has(.stop-bot) svg {
-    width: 16px;
-  }
   .panelhead h2 {
     font-size: 17px;
   }
@@ -1196,6 +1000,14 @@ button.primary[aria-disabled="true"] {
 }
 button[aria-disabled="true"]:active {
   transform: none;
+}
+@media (min-width: 951px) and (max-height: 870px) {
+  aside footer {
+    padding-top: 16px;
+  }
+  aside nav {
+    gap: 2px;
+  }
 }
 aside nav button {
   min-width: 0;
@@ -1634,19 +1446,6 @@ dialog button.line:hover {
   padding-left: 15px;
   font-size: 12px;
 }
-.brand {
-  font-size: 21px;
-  letter-spacing: -0.04em;
-  font-weight: 700;
-  gap: 12px;
-}
-.brandmark {
-  width: 44px;
-  height: 44px;
-}
-.brand b {
-  font-weight: 700;
-}
 aside hr {
   margin: 12px;
 }
@@ -1702,12 +1501,6 @@ dialog,
 .panelhead .lite svg {
   width: 15px;
   height: 15px;
-}
-.hero .intro h2 {
-  font-weight: 600;
-}
-.hero .orbit {
-  opacity: 0.48;
 }
 .strip .ic,
 .strip button:nth-child(n) .ic,

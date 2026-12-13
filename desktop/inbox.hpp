@@ -2,6 +2,7 @@
 #include "setup.hpp"
 #include "sales.hpp"
 #include "portrait.hpp"
+#include "network.hpp"
 #include <deque>
 
 namespace inbox {
@@ -18,6 +19,8 @@ struct Client : onboarding::Core {
   Obj none = get<Obj>("_Py_NoneStruct");
   Obj account = nullptr, bot = nullptr;
   SalesArchive archive;
+  std::set<string> purchaseIds, purchaseCursors;
+  string purchaseCursor;
   ~Client() { archive.flush(); }
   size_t base = 0;
   string revisionTag;
@@ -56,6 +59,7 @@ struct Client : onboarding::Core {
         string error = n ? n : "";
         if (error == "UnauthorizedError" || error == "AccountNotInitiatedError")
           result = "authorization";
+        if (error == "ProxyError") result = "proxy";
         if (error == "MessageNotDeliveredError")
           result = "delivery";
         if (error == "ImageUploadError")
@@ -86,6 +90,9 @@ struct Client : onboarding::Core {
     call(api, "get");
     auto id = stoll(getText(api, "id"));
     if (id != seller) {
+      purchaseIds.clear();
+      purchaseCursors.clear();
+      purchaseCursor.clear();
       peers.clear();
       viewed.clear();
     }
@@ -299,6 +306,43 @@ struct Client : onboarding::Core {
     }
     return result;
   }
+  J purchases(bool more) {
+    need(!more || !purchaseCursor.empty(), "changed");
+    auto data = J::parse(stringValue(call(keep(module("app.desktop_services")),
+         "purchase_page", account, more ? text(purchaseCursor) : none)));
+    auto cursor = data.at("next").get<string>();
+    if (!more) {
+      purchaseIds.clear();
+      purchaseCursors.clear();
+    }
+    for (auto &row : data.at("rows")) {
+      purchaseIds.insert(row.at("id").get<string>());
+      row["photo"] = portrait::source(row.at("portrait").get<string>());
+      row.erase("portrait");
+    }
+    if (!cursor.empty() && !purchaseCursors.insert(cursor).second)
+      cursor.clear();
+    purchaseCursor = cursor;
+    return {{"seller", seller}, {"rows", move(data["rows"])}, {"more", !cursor.empty()}};
+  }
+  J parameters(Obj order) {
+    return J::parse(stringValue(call(keep(module("app.desktop_services")),
+                                     "order_parameters", order)));
+  }
+  J orderInfo(const string &key, bool buying) {
+    need(regex_match(key, regex("[A-Z0-9]{6,12}")), "changed");
+    if (buying) need(purchaseIds.contains(key), "changed");
+    else need(archive.seller == seller && archive.index.contains(key), "changed");
+    auto o = call(account, "get_order", text(key));
+    need(getText(o, "id") == key &&
+         stoll(getText(o, buying ? "buyer_id" : "seller_id")) == seller, "changed");
+    auto data = parameters(o);
+    data["quantity"] = getText(o, "amount");
+    data["status"] = getText(keep(attr(o, "status")), "name");
+    auto review = keep(attr(o, "review"));
+    data["rating"] = review == none ? "" : getText(review, "stars");
+    return data;
+  }
   J chatOrder(long long id, const string &key) {
     auto &context = viewed.at(id);
     need(context.orders.contains(key), "changed");
@@ -324,6 +368,7 @@ struct Client : onboarding::Core {
                 {"description", getText(order, "short_description")},
                 {"category", category == none ? "" : getText(category, "name")},
                 {"rating", review == none ? "" : getText(review, "stars")}};
+    result["parameters"] = parameters(order);
     context.member = other;
     return result;
   }
@@ -380,6 +425,14 @@ struct Client : onboarding::Core {
   }
   J request(const J &d) {
     string mode = d.at("mode");
+    if (mode == "proxyCheck") {
+      auto address = network::value(d);
+      need(!address.empty(),"proxyFormat");
+      auto t = GetTickCount64();
+      auto response = call(keep(module("app.setup.steps")), "checked_proxy", text(address));
+      need(response != none, "proxy");
+      return {{"elapsed",GetTickCount64()-t}};
+    }
     auto last = refreshed;
     connect();
     if (mode == "shop") {
@@ -393,6 +446,17 @@ struct Client : onboarding::Core {
       }
       return {{"seller", seller}, {"name", getText(account, "username")},
               {"active", stoll(getText(account, "active_sales"))}};
+    }
+    if (mode == "catalog") {
+      auto user=call(account, "get_user", keep(number(seller)));
+      need(stoll(getText(user,"id"))==seller,"changed");
+      auto rows=J::parse(stringValue(call(keep(module("app.desktop_services")), "listings", user)));
+      return {{"seller",seller},{"rows",move(rows)}};
+    }
+    if (mode == "purchases" || mode == "orderInfo") {
+      need(d.at("seller") == seller, "changed");
+      if (mode == "purchases") return purchases(d.value("more", false));
+      return orderInfo(field(d, "order", 12), d.value("buying", false));
     }
     if (mode == "sales" || mode == "profile" || mode == "balance" || mode == "archive") {
       need(d.at("seller") == seller, "changed");
@@ -437,6 +501,7 @@ struct Client : onboarding::Core {
   }
 };
 struct Service {
+  int health = -1;
   unique_ptr<Client> client;
   J dispatch(const J &job) {
     J result;
@@ -461,6 +526,13 @@ struct Service {
       if (client && reason == "authorization")
         client->refreshed = 0, client->account = nullptr;
       result = {{"ok", false}, {"error", reason}};
+    }
+    const auto mode = job.at("data").value("mode", "");
+    if (mode!="proxyCheck" && mode!="link") {
+      const auto reason=result.value("error","");
+      if (reason=="authorization") health=1;
+      else if (reason=="proxy") health=2;
+      else if (result.value("ok",false) && (mode=="contacts" || mode=="shop")) health=0;
     }
     if (client)
       client->release(client->base);

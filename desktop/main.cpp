@@ -17,6 +17,7 @@
 #include "inbox.hpp"
 #include "tray.hpp"
 #include "update.hpp"
+#include "upgrade.hpp"
 #include "uuid.hpp"
 
 using Microsoft::WRL::ComPtr;
@@ -31,6 +32,60 @@ static bool closing = false;
 static notices::Tray tray;
 static desktopRelease::Service updates;
 static bool polling = false;
+namespace connection {
+inline constexpr UINT accountState = WM_APP + 36;
+inline const map<string,pair<string,string>> labels = {
+  {"funpay",{"FunPay не подтвердил вход. Проверьте авторизацию магазина.","FunPay sign-in failed. Check the shop account."}},
+  {"telegram",{"Telegram отклонил токен бота. Проверьте настройки Telegram.","Telegram rejected the token. Check bot settings."}},
+  {"shopProxy",{"Прокси FunPay не отвечает. Проверьте подключение.","FunPay proxy is not responding. Check the connection."}},
+  {"tgProxy",{"Прокси Telegram не отвечает. Проверьте подключение.","Telegram proxy is not responding. Check the connection."}},
+  {"shopNetwork",{"Нет связи с FunPay. Проверьте сеть и прокси.","FunPay is unreachable. Check your network and proxy."}},
+  {"tgNetwork",{"Нет связи с Telegram. Проверьте сеть и прокси.","Telegram is unreachable. Check your network and proxy."}},
+  {"launch",{"Бот не запустился. Откройте журнал.","Bot startup failed. Check the logs."}},
+};
+struct Health {
+  std::set<string> active, engine;
+  string lastStamp, inbox;
+  long long expiry = 0;
+  bool loaded = false;
+  void check() {
+    try {
+      const fs::path file="run/desktop-health.json";
+      auto current=stamp(file);
+      if (current!=lastStamp) {
+        std::set<string> updates;
+        long long until = 0;
+        if (current!="-") {
+          auto state=J::parse(readFile(file,2048));
+          until=state.at("time").get<long long>()+150;
+          for (auto &v: state.at("issues")) {
+            string code=v.get<string>();
+            if (labels.contains(code)) updates.insert(code);
+          }
+        }
+        expiry=until;
+        engine=move(updates);
+        lastStamp=current;
+      }
+    } catch (...) {}
+    if (expiry<time(nullptr)) engine.clear();
+    auto next=engine;
+    if (!inbox.empty()) next.insert(inbox);
+    if (loaded && next==active) return;
+    if (!web) return;
+    web->PostWebMessageAsJson(wide(J{{"connectionIssues",next}}.dump()).c_str());
+    for (const string &code: next) {
+      if (active.contains(code)) continue;
+      const auto &text=labels.at(code);
+      tray.enqueue({"connection",tray.en?text.second:text.first,"",""});
+    }
+    active=move(next);
+    loaded=true;
+  }
+};
+inline Health health;
+}
+
 static void checkMailbox() {
   lock_guard lock(guard);
   if (!closing && !polling && mail.empty()) {
@@ -83,6 +138,12 @@ template <class T> static void worker(deque<J> &queue) {
       if (poll)
         polling = false;
       if (!closing) {
+        if constexpr (is_same_v<T,inbox::Service>) {
+          if (store.health >= 0) {
+            PostMessageW(window,connection::accountState,store.health,0);
+            store.health=-1;
+          }
+        }
         if (poll && monitor.unread)
           PostMessageW(window, notices::unreadChanged, *monitor.unread, 0);
         monitor.unread.reset();
@@ -203,7 +264,7 @@ static HRESULT receive(ICoreWebView2 *,
       else if (op == "test") {
         string category;
         for (const auto name :
-             {"message", "paid", "closed", "refund", "review"}) {
+             {"message", "paid", "closed", "refund", "review", "connection"}) {
           if (!notices::enabled(tray.cfg, name))
             continue;
           category = name;
@@ -344,6 +405,10 @@ static LRESULT CALLBACK proc(HWND h, UINT message, WPARAM wp, LPARAM lp) {
     }
     return 0;
   }
+  case connection::accountState:
+    connection::health.inbox = wp==1 ? "funpay" : wp==2 ? "shopProxy" : "";
+    connection::health.check();
+    return 0;
   case notices::unreadChanged:
     if (web)
       web->PostWebMessageAsJson(wide(J{{"noticeUnread", wp}}.dump()).c_str());
@@ -417,6 +482,7 @@ static LRESULT CALLBACK proc(HWND h, UINT message, WPARAM wp, LPARAM lp) {
       return 0;
     }
     if (wp == notices::watchTimer) {
+      connection::health.check();
       checkMailbox();
       return 0;
     }
@@ -511,6 +577,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR args, int show) {
         return 0;
       }
       throw Error{"lock"};
+    }
+    try {
+      desktopUpgrade::migrate(root);
+    } catch (...) {
+      desktopUpgradeWarning = true;
     }
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     WNDCLASSW wc{};

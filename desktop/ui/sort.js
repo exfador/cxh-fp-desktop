@@ -54,7 +54,11 @@ const ordering = (() => {
     return `<select id="sort" aria-label="${t("Сортировка", "Sort by")}">
       ${modes[key]
         .map((value) => {
-          const [ru, en, glyph] = labels[value];
+          let [ru, en, glyph] = labels[value];
+          if (sales.isBuying() && value.startsWith("buyer-")) {
+            ru = ru.replace("Покупатель", "Продавец");
+            en = en.replace("Buyer", "Seller");
+          }
           return `<option value="${value}" data-icon="${glyph}" ${value === selected ? "selected" : ""}>${t(ru, en)}</option>`;
         })
         .join("")}</select>`;

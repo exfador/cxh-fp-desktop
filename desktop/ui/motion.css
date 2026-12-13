@@ -180,8 +180,7 @@ dialog {
   .media-row {
     animation: items-in 0.2s var(--settle);
   }
-  .wrap .split .panel,
-  .intro {
+  .wrap .split .panel {
     min-width: 0;
   }
   .quick-tabs button:active span,
@@ -394,9 +393,6 @@ dialog {
   .people-tools {
     padding-top: 12px;
   }
-  .intro .actions {
-    flex-wrap: wrap;
-  }
   #mail .typing textarea,
   .find-peer input,
   dialog :is(input, textarea) {
@@ -552,9 +548,6 @@ dialog {
   .letter-content {
     max-width: min(76%, 830px);
   }
-  .hero {
-    min-height: 270px;
-  }
   .panelhead {
     padding-inline: 28px;
   }
@@ -601,40 +594,6 @@ dialog {
   }
 }
 
-@media (max-width: 530px) {
-  .hero:has(.seller) .seller {
-    max-width: 70%;
-    gap: 8px;
-  }
-  .hero .seller h2 {
-    font-size: clamp(18px, 4.7vw, 21px);
-    text-wrap: balance;
-  }
-  .hero:has(.seller) .mascot {
-    right: 0;
-    width: 31%;
-    max-height: clamp(110px, 31vw, 136px);
-    mask-image: radial-gradient(ellipse at 50% 30%, black 47%, transparent 76%);
-    background-size: clamp(168px, 48vw, 216px);
-  }
-  .hero .seller-info {
-    line-height: 1.45;
-    font-size: 12px;
-  }
-  .seller-face {
-    width: 36px;
-    height: 36px;
-  }
-  .hero .intro .actions {
-    margin-top: 12px;
-  }
-  .hero .funds strong {
-    font-size: clamp(14px, 4.1vw, 17px);
-  }
-  .hero .intro .actions button {
-    min-height: 44px;
-  }
-}
 @media (max-width: 760px) and (min-height: 541px) {
   #stage:has(#mail.chosen) > .wrap {
     padding-bottom: max(6px, env(safe-area-inset-bottom));
@@ -668,9 +627,5 @@ dialog {
   }
   #mail.chosen .peer-head .row {
     gap: 4px;
-  }
-  .seller .seller-face {
-    width: 32px;
-    height: 32px;
   }
 }

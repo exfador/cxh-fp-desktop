@@ -22,7 +22,7 @@ const sales = (() => {
     failure = "",
     incomplete = false,
     loadedArchive = false;
-  const here = () => m.configured && (page === "home" || page === "orders");
+  const here = () => !deviceApp && m.configured && (page === "home" || page === "orders");
   const remote = () => page === "orders" && m.configured && !local;
   const locale = () => t("ru-RU", "en-GB");
   const formats = new Map();
@@ -65,7 +65,126 @@ const sales = (() => {
     })[status] || t("Все заказы", "All orders");
   const statusOf = (status) =>
     ["PAID", "CLOSED", "REFUNDED"].includes(status) ? status : "OTHER";
+  let buying = false,
+    purchaseBusy = false,
+    purchaseMore = false,
+    purchaseError = "",
+    purchaseKnown = false;
+  const purchases = new Map();
+  const isBuying = () => buying && remote();
+  function clearPurchases() {
+    purchases.clear();
+    purchaseMore = purchaseKnown = false;
+    purchaseError = "";
+  }
+  async function fetchPurchases(continuation = false) {
+    if (!isBuying() || purchaseBusy) return;
+    purchaseBusy = true;
+    purchaseError = "";
+    render();
+    try {
+      if (!shop) shop = await inbox.request("shop");
+      const owner = shop.seller;
+      const result = await inbox.request("purchases", {
+        seller: owner,
+        more: continuation,
+      });
+      if (result.seller !== shop?.seller || owner !== result.seller)
+        throw "changed";
+      if (!continuation) purchases.clear();
+      for (const r of result.rows) {
+        r.buyer = r.vendor || t("Продавец", "Seller");
+        r.buyerId = r.vendorId;
+        prepare(r);
+        purchases.set(r.id, r);
+      }
+      purchaseMore = result.more;
+      purchaseKnown = true;
+    } catch (reason) {
+      if (["changed", "authorization", "config"].includes(reason))
+        clearPurchases();
+      purchaseError = reason || "unavailable";
+    } finally {
+      purchaseBusy = false;
+      if (isBuying()) render();
+    }
+  }
+  function purchaseNote() {
+    const title = purchaseBusy
+      ? t("Загружаем покупки…", "Loading purchases…")
+      : purchaseError
+        ? t("Не удалось загрузить покупки.", "Could not load purchases.")
+        : t("Загружено покупок", "Purchases loaded") +
+          " · " +
+          count(purchases.size);
+    return `<div class="sale-caption"><small class="${purchaseError ? "warn" : ""}" role="status">${title}</small>
+      <div class="actions">${purchaseError ? btn("purchases-retry", "RefreshCw", t("Повторить", "Retry"), "lite") : ""}
+      ${btn("market:purchases", "SquareArrowOutUpRight", t("На FunPay", "On FunPay"), "lite")}</div></div>`;
+  }
+  function parameters(data) {
+    if (!data) return "";
+    const entries = [
+      [t("Ник персонажа", "Character name"), data.player],
+      [t("Сервер", "Server"), data.server],
+      [t("Сторона", "Faction"), data.side],
+      ...(data.fields || []),
+    ].filter(([, v]) => v);
+    if (!entries.length) return "";
+    return `<section class="item-params"><h3>${t("Параметры заказа", "Order details")}</h3>
+      <dl>${entries.map(([key, val]) => `<div><dt>${esc(key)}</dt><dd>${esc(val)}</dd></div>`).join("")}</dl></section>`;
+  }
+  async function loadParameters(order, buyer) {
+    const node = $("#order-parameters");
+    if (!node || !shop) return;
+    try {
+      const data = await inbox.request("orderInfo", {
+        order,
+        seller: shop.seller,
+        buying: buyer,
+      });
+      if (!node.isConnected) return;
+      node.innerHTML = `<div class="between"><small>${t("Количество", "Quantity")}</small><strong>${esc(data.quantity)}</strong></div>
+        ${data.rating ? `<div class="between"><small>${t("Оценка", "Rating")}</small><span>${esc(data.rating)} / 5</span></div>` : ""}
+        ${parameters(data)}`;
+      const status = $("#order-status");
+      status.textContent = orderLabel(data.status);
+      status.className = statusOf(data.status);
+    } catch {
+      if (node.isConnected)
+        node.innerHTML = `<div class="between"><small>${t("Параметры недоступны", "Details unavailable")}</small>
+        ${btn("details-retry:" + order, "RefreshCw", t("Повторить", "Retry"), "lite")}</div>`;
+    }
+  }
+  async function market(key) {
+    if (key !== "purchases" && !/^[A-Z0-9]{6,12}$/.test(key)) return;
+    try {
+      await inbox.request("link", {
+        url:
+          "https://funpay.com/orders/" + (key === "purchases" ? "" : key + "/"),
+      });
+    } catch {
+      toast(t("Не удалось открыть FunPay", "Could not open FunPay"), "error");
+    }
+  }
+  function prepare(r) {
+    r.ts = Date.parse(r.created + "+03:00");
+    r.group = statusOf(r.status);
+    r.cents = BigInt(r.price.replace(".", ""));
+    r.find = [
+      r.id,
+      "#" + r.id,
+      r.status,
+      r.description,
+      r.buyer,
+      r.category,
+      r.price,
+      r.currency,
+    ]
+      .join(" ")
+      .toLocaleLowerCase();
+  }
   function reset() {
+    clearPurchases();
     shop = profile = wallet = null;
     index.clear();
     dirty = false;
@@ -97,21 +216,7 @@ const sales = (() => {
       dirty = true;
       activeCount +=
         Number(r.status === "PAID") - Number(old?.status === "PAID");
-      r.ts = Date.parse(r.created + "+03:00");
-      r.group = statusOf(r.status);
-      r.cents = BigInt(r.price.replace(".", ""));
-      r.find = [
-        r.id,
-        "#" + r.id,
-        r.status,
-        r.description,
-        r.buyer,
-        r.category,
-        r.price,
-        r.currency,
-      ]
-        .join(" ")
-        .toLocaleLowerCase();
+      prepare(r);
       index.set(r.id, r);
     }
   }
@@ -145,7 +250,7 @@ const sales = (() => {
               preventScroll: true,
             });
         }
-      } else if (remote()) {
+      } else if (remote() && !isBuying()) {
         if (renderedRows !== rows || !visible.length) return render();
         const status = $(".sale-caption .sync-note");
         if (status) status.outerHTML = note();
@@ -177,6 +282,7 @@ const sales = (() => {
     more = false;
   }
   async function refresh(full = false) {
+    if (isBuying()) return fetchPurchases();
     if (!here() || busy) return;
     busy = true;
     failure = "";
@@ -232,7 +338,7 @@ const sales = (() => {
     }
   }
   async function tick() {
-    if (!here() || busy || document.hidden) return;
+    if (!here() || busy || document.hidden || isBuying()) return;
     if (redraw && !dialog.open && !choices.active()) display();
     if (
       Date.now() - checked >= 180000 &&
@@ -260,14 +366,20 @@ const sales = (() => {
       checked = 0;
       return;
     }
+    if (isBuying()) {
+      if (!purchaseKnown && !purchaseBusy && !purchaseError)
+        queueMicrotask(() => fetchPurchases());
+      return;
+    }
     if (here() && !checked && !busy) queueMicrotask(tick);
   }
   function periodRows() {
-    if (!period) return rows;
+    const source = isBuying() ? Array.from(purchases.values()) : rows;
+    if (!period) return source;
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     start.setDate(start.getDate() - period + 1);
-    return rows.filter((r) => r.ts >= start.getTime());
+    return source.filter((r) => r.ts >= start.getTime());
   }
   function selector() {
     return `<div class="range" role="group" aria-label="${t("Период", "Period")}">${[
@@ -452,7 +564,7 @@ const sales = (() => {
   }
   function tabs() {
     if (!m.configured) return "";
-    return `<div class="between order-switch"><div class="range">${btn("origin:funpay", "ShoppingBag", "FunPay", "", `aria-pressed="${!local}"`)}${btn("origin:local", "History", t("История бота", "Bot history"), "", `aria-pressed="${local}"`)}</div>${local ? "" : selector()}</div>`;
+    return `<div class="between order-switch"><div class="range">${btn("origin:funpay", "Receipt", t("Продажи", "Sales"), "", `aria-pressed="${!local && !buying}"`)}${btn("origin:purchases", "ShoppingBag", t("Мои покупки", "My purchases"), "", `aria-pressed="${buying}"`)}${btn("origin:local", "History", t("История бота", "Bot history"), "", `aria-pressed="${local}"`)}</div>${local ? "" : selector()}</div>`;
   }
   function orders() {
     renderedRows = rows;
@@ -460,7 +572,9 @@ const sales = (() => {
     visible = ordering.sorted("sales", source);
     return (
       tabs() +
-      `<div class="sale-caption">${note()}${btn("rescan", "History", t("Сверить всю историю", "Recheck all orders"), "lite", busy || more ? "disabled" : "")}</div>` +
+      (isBuying()
+        ? purchaseNote()
+        : `<div class="sale-caption">${note()}${btn("rescan", "History", t("Сверить всю историю", "Recheck all orders"), "lite", busy || more ? "disabled" : "")}</div>`) +
       (visible.length
         ? listTools(
             visible,
@@ -469,7 +583,16 @@ const sales = (() => {
           `<section class="panel"><div class="entries" id="results"></div>
         <div id="nomatch" class="empty" hidden><h3>${t("Совпадений нет", "No matches")}</h3>${btn("reset-filter", "RefreshCw", t("Сбросить фильтры", "Reset filters"), "lite")}</div>
         <div class="pager"></div></section>`
-        : `<section class="panel">${blank()}</section>`)
+        : `<section class="panel">${isBuying() ? empty("ShoppingBag", purchaseError ? t("Покупки недоступны", "Purchases unavailable") : purchaseBusy ? t("Загружаем покупки…", "Loading purchases…") : period ? t("Нет покупок за этот период", "No purchases for this period") : t("Покупок пока нет", "No purchases yet"), "") : blank()}</section>`) +
+      (isBuying() && purchaseMore
+        ? btn(
+            "purchases-more",
+            "ChevronDown",
+            t("Загрузить ещё", "Load more"),
+            "line",
+            purchaseBusy ? "disabled" : "",
+          )
+        : "")
     );
   }
   function filterRows() {
@@ -522,21 +645,39 @@ const sales = (() => {
       );
   }
   function details(id) {
-    const r = index.get(decodeURIComponent(id));
+    const r = (isBuying() ? purchases : index).get(decodeURIComponent(id));
     if (!r) return;
-    const history = m.orders.find(
-      (o) => String(o.seller) === String(shop.seller) && o.id === r.id,
-    );
+    const history =
+      !isBuying() &&
+      m.orders.find(
+        (o) => String(o.seller) === String(shop.seller) && o.id === r.id,
+      );
     sheet(
       "#" + r.id,
-      `<div class="between"><strong class="${r.group}">${esc(orderLabel(r.status))}</strong><strong>${money(r.price, r.currency)}</strong></div>
+      `<div class="between"><strong id="order-status" class="${r.group}">${esc(orderLabel(r.status))}</strong><strong>${money(r.price, r.currency)}</strong></div>
         <div><small>${esc(r.category)}</small><p class="sale-text">${esc(r.description)}</p></div>
-        <div class="between"><small>${t("Покупатель", "Buyer")}</small><span class="buyer-identity">${buyerAvatar(r)}<strong>${esc(r.buyer)}</strong></span></div>
+        <div class="between"><small>${isBuying() ? t("Продавец", "Seller") : t("Покупатель", "Buyer")}</small><span class="buyer-identity">${buyerAvatar(r)}<strong>${esc(r.buyer)}</strong></span></div>
         <div class="between"><small>${t("Дата заказа", "Order date")}</small><span>${issued(r)}</span></div>
+        <div id="order-parameters" class="stack" role="status"><small>${t("Загружаем параметры…", "Loading order details…")}</small></div>
+        ${btn("market:" + esc(r.id), "SquareArrowOutUpRight", t("Открыть на FunPay", "Open on FunPay"), "line")}
         ${history?.native ? `<p>${t("Выдача", "Delivery")} · ${esc(orderLabel(history.native))}</p>` : ""}`,
     );
+    $("#commit").focus({ preventScroll: true });
+    loadParameters(r.id, isBuying());
   }
   function action(a, i) {
+    if (a === "market") {
+      market(i);
+      return true;
+    }
+    if (a === "details-retry") {
+      loadParameters(i, isBuying());
+      return true;
+    }
+    if (a === "purchases-more" || a === "purchases-retry") {
+      fetchPurchases(a === "purchases-more");
+      return true;
+    }
     if (a === "funds") {
       funds();
       return true;
@@ -560,13 +701,20 @@ const sales = (() => {
     if (!["origin", "sales", "period"].includes(a)) return false;
     if (
       (a === "period" && +i === period) ||
-      (a === "origin" && local === (i === "local"))
+      (a === "origin" &&
+        i === (local ? "local" : buying ? "purchases" : "funpay"))
     )
       return true;
     offset = 0;
     if (a === "period") period = Number(i);
     else {
       local = a === "origin" && i === "local";
+      buying = a === "origin" && i === "purchases";
+      if (buying) {
+        purchaseKnown = false;
+        purchaseError = "";
+      }
+      if (a === "origin") period = 0;
       page = "orders";
       stage.replaceChildren();
     }
@@ -585,7 +733,7 @@ const sales = (() => {
   }
   async function fromBanner(target) {
     if (!here() || page !== "orders" || dialog.open) return;
-    if (local || period) {
+    if (local || period || buying) {
       go();
       render();
     }
@@ -599,6 +747,7 @@ const sales = (() => {
     }
   }
   function go() {
+    buying = false;
     local = false;
     offset = period = 0;
   }
@@ -609,6 +758,8 @@ const sales = (() => {
     remote,
     slot,
     orders,
+    parameters,
+    isBuying,
     tabs,
     filterRows,
     money,

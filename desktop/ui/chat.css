@@ -703,11 +703,6 @@ main:has(#mail) > .wrap > .stack {
     padding-bottom: 12px;
   }
 }
-@media (max-width: 950px) {
-  .hero .actions .secondary.stop-bot {
-    display: inline-flex;
-  }
-}
 .peer-head strong {
   font-weight: 600;
   line-height: 1.4;

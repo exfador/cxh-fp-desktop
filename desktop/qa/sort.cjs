@@ -4,6 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const model = { lang: "ru", sorts: {} };
 let page = "";
+let buying = false;
 const ordering = vm.runInNewContext(
   fs.readFileSync(path.join(__dirname, "../ui/sort.js"), "utf8") + "\nordering",
   {
@@ -11,7 +12,7 @@ const ordering = vm.runInNewContext(
     get page() {
       return page;
     },
-    sales: { remote: () => page === "sales" },
+    sales: { remote: () => page === "sales", isBuying: () => buying },
     t: (ru, en) => (model.lang === "ru" ? ru : en),
   },
 );
@@ -117,6 +118,12 @@ for (const lang of ["ru", "en"]) {
       "buyer-desc": [0, 2, 1, 3],
     },
   );
+  buying = true;
+  assert.ok(ordering.picker().includes(lang === "ru" ? "Продавец" : "Seller"));
+  assert.ok(
+    !ordering.picker().includes(lang === "ru" ? "Покупатель" : "Buyer"),
+  );
+  buying = false;
   verify(
     "logs",
     [

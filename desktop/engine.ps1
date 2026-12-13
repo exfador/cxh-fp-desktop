@@ -16,7 +16,7 @@ try {
     if($LASTEXITCODE){throw 'git archive'}
     tar -xf build/native/core.zip -C $out
     if($LASTEXITCODE){throw 'core extraction'}
-    Copy-Item 'app/bootstrap.py','app/desktop_live.py' "$out/app" -Force
+    Copy-Item 'app/bootstrap.py','app/desktop_live.py','app/desktop_services.py' "$out/app" -Force
     Copy-Item 'README.md' $out -Force
     Set-Content -LiteralPath "$rt\python311._pth" -Encoding ascii -Value @('python311.zip','.','..','packages')
     & $Python -m pip install --no-compile --disable-pip-version-check --require-hashes --index-url https://pypi.org/simple --target "$rt\packages" -r "$out\requirements.txt"
@@ -27,6 +27,6 @@ try {
     }
     & "$rt\python.exe" -B "$out\main.py" --version
     if($LASTEXITCODE){throw "Core version"}
-    & "$rt\python.exe" -B -c "import cardinal, first_setup, app.bootstrap, app.desktop_live, cryptography, lxml.etree, PIL, socks; print('Core modules OK')"
+    & "$rt\python.exe" -B -c "import cardinal, first_setup, app.bootstrap, app.desktop_live, app.desktop_services, cryptography, lxml.etree, PIL, socks; print('Core modules OK')"
     if($LASTEXITCODE){throw "Core imports"}
 } finally {Pop-Location}

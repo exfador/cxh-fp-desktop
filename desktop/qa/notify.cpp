@@ -51,10 +51,16 @@ int main(int argc, char **argv) {
     cout << tone << " duration " << (data.size() - 44) / 48 << "ms, peak "
          << peak << endl;
   }
-  assert(signatures.size() == 5);
+  assert(signatures.size() == 6);
   J pref;
   pref = J::object();
+  assert(cfg.at("projectLinks") == true && cfg.at("projectDay") == 0);
+  update(pref, {{"key", "projectDay"}, {"value", 20261213}});
+  update(pref, {{"key", "projectLinks"}, {"value", false}});
   update(pref, {{"key", "volume"}, {"value", 0}});
+  const auto restored = settings(pref);
+  assert(restored.at("projectLinks") == false &&
+         restored.at("projectDay") == 20261213 && restored.at("enabled") == true);
   assert(clip(settings(pref), "paid").empty());
   update(pref, {{"key", "volume"}, {"value", 55}});
   update(pref, {{"key", "paid"}, {"value", "silent"}});
@@ -68,6 +74,9 @@ int main(int argc, char **argv) {
                          {"value", "custom"},
                          {"name", "../../x"},
                          {"pcm", "AQAA"}},
+                       J{{"key", "projectLinks"}, {"value", "yes"}},
+                       J{{"key", "projectDay"}, {"value", -1}},
+                       J{{"key", "projectDay"}, {"value", true}},
                        J{{"key", "volume"}, {"value", 110}},
                        J{{"key", "missing"}, {"value", false}},
                        J{{"key", "paid"}, {"value", "bad"}}}) {

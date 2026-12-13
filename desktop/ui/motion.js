@@ -19,7 +19,7 @@ const motion = (() => {
   function preference() {
     const os = reduce.matches;
     return `<button type="button" class="motion-pref" role="switch" aria-checked="${m.motion !== false && !os}" data-act="motion" ${os ? "disabled" : ""}>
-      ${icon("Sparkles", 21)}<span class="grow"><strong>${t("Плавные анимации", "Smooth animations")}</strong><small>${os ? t("Отключены в параметрах Windows", "Disabled by Windows settings") : t("Переходы между разделами, окнами и диалогами", "Page, dialog and conversation transitions")}</small></span>${toggle(m.motion !== false && !os)}
+      ${icon("Sparkles", 21)}<span class="grow"><strong>${t("Плавные анимации", "Smooth animations")}</strong><small>${os ? t("Отключены в настройках системы", "Disabled by system settings") : t("Переходы между разделами, окнами и диалогами", "Page, dialog and conversation transitions")}</small></span>${toggle(m.motion !== false && !os)}
     </button>`;
   }
   reduce.addEventListener("change", () => {
@@ -85,14 +85,7 @@ const motion = (() => {
   }
   function overview() {
     playRatios();
-    play(
-      $(".hero .mascot"),
-      [
-        { opacity: 0.4, translate: "0 8px" },
-        { opacity: 1, translate: "0 0" },
-      ],
-      440,
-    );
+    play($(".hero .mascot"), [{ opacity: 0.45 }, { opacity: 1 }], 440);
   }
   function section(previous) {
     if (previous === page || !allowed()) return;
@@ -182,8 +175,8 @@ const motion = (() => {
   function dock() {
     return `<div class="quick-tabs" role="navigation" aria-label="${t("Быстрый доступ", "Quick access")}">${[
       "home",
-      "messages",
-      "orders",
+      deviceApp ? "ledger" : "messages",
+      deviceApp ? "stock" : "orders",
       "menu",
     ]
       .map((k) => {
@@ -191,7 +184,7 @@ const motion = (() => {
           k === "menu" ? ["Menu", t("Ещё", "More")] : pages()[k];
         const current =
           k === "menu"
-            ? !["home", "messages", "orders"].includes(page)
+            ? !(deviceApp ? ["home", "ledger", "stock"] : ["home", "messages", "orders"]).includes(page)
             : page === k;
         return `<button type="button" data-quick="${k}" ${current ? 'aria-current="page"' : ""}><span>${icon(glyph, 21)}</span>${k === "messages" ? t("Чаты", "Chats") : label}</button>`;
       })

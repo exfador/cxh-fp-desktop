@@ -46,10 +46,11 @@ function date(ts) {
     );
   return dateFormats.get(m.lang).format(ts * 1000);
 }
-const pages = () => ({
+const pages = () => deviceApp ? deviceApp.pages() : ({
   home: ["House", t("Обзор", "Overview")],
   messages: ["MessageSquareText", t("Сообщения", "Messages")],
   orders: ["Receipt", t("Заказы", "Orders")],
+  catalog: ["Tag", t("Лоты", "Listings")],
   stock: ["Package", t("Склад", "Inventory")],
   delivery: ["Truck", t("Автовыдача", "Delivery")],
   reply: ["MailCheck", t("Автоответы", "Auto-replies")],
@@ -134,6 +135,20 @@ function toast(msg, kind = "info") {
 }
 function error(key) {
   const errors = {
+    price: t("Проверьте сумму. Укажите до двух знаков после запятой.", "Enter an amount with up to two decimals."),
+    device: t("Не удалось открыть хранилище устройства.", "Cannot open device storage."),
+    startup: t(
+      "Не удалось изменить автозапуск. Проверьте путь к программе и настройки Windows.",
+      "Cannot change startup. Check the app location and Windows settings.",
+    ),
+    proxyFormat: t(
+      "Введите IPv4 и порт, например 192.0.2.1:8080.",
+      "Enter an IPv4 address and port, e.g. 192.0.2.1:8080.",
+    ),
+    proxy: t(
+      "Проверка не прошла. Проверьте адрес, доступ к прокси и сеть.",
+      "Connection failed. Check proxy address, access and network.",
+    ),
     sound: t(
       "Не удалось сохранить звук. Выберите другой файл.",
       "Could not save this sound. Choose another file.",
@@ -216,14 +231,15 @@ const viewFields = {
   delivery: ["delivery"],
   reply: ["replies"],
   plugins: ["plugins"],
-  flags: ["flags", "live"],
+  flags: ["flags", "live", "templates"],
   backups: ["backup"],
   logs: ["logs"],
-  settings: ["root", "motion"],
+  settings: ["root", "motion", "network", "login", "startBot"],
   notifications: ["notify"],
   orders: ["orders"],
 };
 function affectsPage(previous, next) {
+  if (deviceApp) return true;
   if (
     ["lang", "status", "configured", "version"].some(
       (k) => previous[k] !== next[k],
@@ -259,7 +275,7 @@ function interacting() {
     (!!sel && !sel.isCollapsed && stage.contains(sel.anchorNode))
   );
 }
-window.chrome.webview.addEventListener("message", ({ data }) => {
+cxhBridge.addEventListener("message", ({ data }) => {
   if (!pending || data.id !== pending.id) return;
   const { action, msg, silent } = pending;
   pending = null;
@@ -349,7 +365,7 @@ function run(action = "read", data = {}, msg = "") {
       : m.versions?.[action];
   if (!data.silent) document.body.setAttribute("aria-busy", "true");
   if (dialog.open) $("#commit").disabled = true;
-  window.chrome.webview.postMessage({
+  cxhBridge.postMessage({
     id: seq,
     action,
     data: { revision: m.revision, watch, targetVersion, ...data },
@@ -374,15 +390,15 @@ function flags(short = false) {
   );
 }
 const states = () => ({
+  local: t("На устройстве", "On device"),
   stopped: m.configured
     ? t("Бот остановлен", "Bot stopped")
     : t("Не настроен", "Not configured"),
-  active: t("Процесс запущен", "Process running"),
+  active: t("Бот запущен", "Bot running"),
   failed: t("Запуск прерван", "Launch interrupted"),
   waiting: t("Запуск…", "Starting…"),
   stopping: t("Остановка…", "Stopping…"),
 });
-const waves = `<svg class="orbit" viewBox="0 0 1000 248" preserveAspectRatio="none"><g fill="none" stroke="#66c9ff" stroke-width=".75" opacity=".34">${Array.from({ length: 32 }, (_, i) => `<path d="M250 ${300 + i * 4} C 432 ${20 + i * 9},480 ${72 + i * 6},650 ${236 + i * 3} S900 ${15 + i * 4},1090 ${105 + i * 6}"/>`).join("")}</g><g fill="#c4e6ff" opacity=".65">${Array.from({ length: 80 }, (_, i) => `<circle cx="${385 + ((i * 137) % 628)}" cy="${(i * 67) % 232}" r=".7"/>`).join("")}</g></svg>`;
 function home() {
   const active = m.status === "active";
   const identity = m.configured
@@ -413,7 +429,7 @@ function home() {
     ["delivery", t("Правила выдачи", "Delivery rules"), m.delivery.length],
     ["reply", t("Автоответы", "Auto-replies"), m.replies.length],
   ];
-  return `<section class="hero">${waves}<div class="mascot"></div><div class="intro"><span class="state ${m.status}"><span class="dot"></span>${states()[m.status]}</span>${identity}<div class="actions">${action}${active ? "" : btn("folder:", "FolderOpen", t("Папка данных", "Data folder"), "secondary")}</div></div></section>
+  return `<section class="hero"><div class="mascot" aria-hidden="true"></div><div class="intro"><span class="state ${m.status}"><span class="dot"></span>${states()[m.status]}</span>${identity}<div class="actions">${action}${active ? "" : btn("folder:", "FolderOpen", t("Папка данных", "Data folder"), "secondary")}</div></div></section>
  ${m.configured ? sales.slot("summary") : ""}
  <div class="split">${panel(pages().flags[1], flags(true), "flags")}${panel(t("Последние заказы", "Recent orders"), m.configured ? sales.slot("recent") : noOrders(), "orders")}</div>
  <div class="panel strip">${stats.map(([a, title, n]) => `<button data-act="page:${a}">${badge(pages()[a][0])}<span><small>${title}</small><b>${n}</b></span><span class="arrow">${icon("ChevronRight", 16)}</span></button>`).join("")}</div>`;
@@ -450,6 +466,7 @@ function order(r, i) {
   return `<button class="entry" data-index="${i}" data-row="${esc(r.seller)}-${esc(r.id)}" data-act="order:${i}">${badge("Receipt")}<span class="grow"><strong>#${esc(r.id)}</strong><small>${date(r.updated)}</small></span><span class="right">${esc(orderLabel(r.status))}<small>${esc(orderLabel(r.native))}</small></span>${icon("ChevronRight", 16)}</button>`;
 }
 function folder(dir) {
+  if (deviceApp) return "";
   return btn("folder:" + dir, "FolderOpen", t("Открыть папку", "Open folder"));
 }
 function toolbar(text, actions = "") {
@@ -519,12 +536,14 @@ function logLine([stamp, level, message], index, previous) {
   );
 }
 function content() {
+  if (deviceApp && !["stock","reply","delivery"].includes(page)) return deviceApp.layout();
   if (page === "home") return home();
   if (page === "messages") return inbox.layout();
+  if (page === "catalog") return catalog.layout();
   if (page === "notifications") return notifications.layout();
   if (sales.remote()) return sales.orders();
   if (page === "settings")
-    return `<section class="panel pad stack"><h2>${t("Интерфейс", "Interface")}</h2><div class="pair"><label>${t("Язык", "Language")}<select id="lang"><option value="ru">Русский</option><option value="en" ${m.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("Оформление", "Appearance")}<select id="theme"><option value="dark">${t("Тёмное", "Dark")}</option><option value="light" ${m.theme === "light" ? "selected" : ""}>${t("Светлое", "Light")}</option></select></label></div>${motion.preference()}<div class="actions">${btn("page:notifications", "Bell", t("Уведомления и звуки", "Notifications and sounds"))}</div></section>
+    return `${connections.layout()}<section class="panel pad stack"><h2>${t("Интерфейс", "Interface")}</h2><div class="pair"><label>${t("Язык", "Language")}<select id="lang"><option value="ru">Русский</option><option value="en" ${m.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("Оформление", "Appearance")}<select id="theme"><option value="dark">${t("Тёмное", "Dark")}</option><option value="light" ${m.theme === "light" ? "selected" : ""}>${t("Светлое", "Light")}</option></select></label></div>${motion.preference()}<div class="actions">${btn("page:notifications", "Bell", t("Уведомления и звуки", "Notifications and sounds"))}</div></section>
  ${desktopUpdates.layout()}
  <section class="panel pad stack"><h2>FunPay · ${states()[m.status]}</h2><p>${esc(m.root)}</p><div class="actions">${folder("")}${btn("folder:configs", "Settings2", t("Конфигурация", "Configuration"))}${!m.configured && !m.running ? btn("setup", "Plus", t("Настроить бота", "Set up bot"), "primary") : ""}</div><p>${t("Настройки аккаунта находятся в configs. Не передавайте файлы настроек или резервные копии другим людям. Закрытие панели не останавливает бота.", "Account settings are in configs. Keep configuration and backups private. Closing this window leaves the bot running.")}</p></section>`;
   if (page === "flags")
@@ -549,7 +568,8 @@ function content() {
       ) +
       '<section class="panel">' +
       flags() +
-      "</section>"
+      "</section>" +
+      templates.layout()
     );
   if (page === "backups")
     return `<section class="panel pad stack">${badge("Archive")}<h2>${m.backup ? "backup.zip · " + date(m.backup) : t("Копий пока нет", "No backups yet")}</h2><p>${t("Архив хранится в папке Core и может содержать личные данные. Для проверки читаемости архива нажмите «Проверить».", "The archive in Core may contain private data. Use Verify to check archive integrity.")}</p><div class="actions">${btn("backup", "Save", t("Создать копию", "Create backup"), "primary")}${m.backup ? btn("verify", "ShieldCheck", t("Проверить", "Verify")) : ""}${folder("")}</div></section>`;
@@ -749,7 +769,7 @@ function render() {
       a === page ? 'aria-current="page"' : "",
     ),
   );
-  const railMarkup = `<div class="brand row"><span class="brandmark" aria-hidden="true"></span><span>CXH <b>FP</b></span></div><nav>${nav.slice(0, 7).join("")}<hr>${nav.slice(7, -1).join("")}</nav><footer>${nav.at(-1)}<div class="build"><div class="build-state"><span class="dot ${m.status === "active" ? "good" : m.status === "failed" ? "risk" : "muted"}"></span>${esc(states()[m.status])}</div><span>Core v${esc(m.version)}</span></div></footer>`;
+  const railMarkup = `<div class="brand row"><span class="brandmark" aria-hidden="true"></span><span>COXERHUB</span></div><nav>${deviceApp ? nav.slice(0, -1).join("") : nav.slice(0, 8).join("") + "<hr>" + nav.slice(8, -1).join("")}</nav><footer>${nav.at(-1)}<div class="build"><div class="build-state"><span class="dot ${m.status === "active" ? "good" : m.status === "failed" ? "risk" : "muted"}"></span>${esc(states()[m.status])}</div><span>${deviceApp ? "Python " : "Core v"}${esc(m.version)}</span></div></footer>`;
   if ($("#rail")._markup !== railMarkup) {
     $("#rail").innerHTML = railMarkup;
     $("#rail")._markup = railMarkup;
@@ -763,9 +783,15 @@ function render() {
   $(".hamb").setAttribute("aria-controls", "rail");
   $("#rail").scrollTop = railScroll;
   desktopUpdates.mark();
+  if (!deviceApp) {
+    notifications.mount();
+    connections.paint();
+  }
   choices.mount(stage);
   inbox.mount();
-  sales.mount();
+  if (!deviceApp) sales.mount();
+  else deviceApp.mount();
+  catalog.mount();
   if ($("#query") && old) {
     const replacement = $("#query");
     old.placeholder = replacement.placeholder;
@@ -903,6 +929,7 @@ dialog.addEventListener("cancel", (e) => {
   if (pending) e.preventDefault();
 });
 dialog.addEventListener("close", () => {
+  if (dialog.open) return;
   choices.close();
   dialog.innerHTML = "";
   dialog.className = "";
@@ -968,6 +995,7 @@ document.addEventListener("click", (e) => {
   if (pending?.silent) pending = null;
   if (pending) return;
   const [a, i] = action.split(":");
+  if (deviceApp && a === "device") return deviceApp.action(i);
   if (a === "menu") {
     const expanded = document.body.classList.toggle("menu");
     $(".wrap").inert = expanded;
@@ -994,6 +1022,10 @@ document.addEventListener("click", (e) => {
     });
   if (a === "refresh") motion.spin(e.target.closest("button"));
   if (a === "update") return desktopUpdates.command(i);
+  if (a === "listing") return catalog.action(i);
+  if (a === "template") return templates.edit(i);
+  if (a === "refresh" && page === "catalog") return catalog.refresh();
+  if (a === "connection") return connections.command(i);
   if (a === "notice") return notifications.command(i);
   if (a === "close") return dialog.close();
   if (a === "back") return showStep(step - 1);
@@ -1022,7 +1054,7 @@ document.addEventListener("click", (e) => {
   }
   if (a === "refresh" && page === "messages" && m.configured)
     return inbox.refresh(true);
-  if (a === "refresh" && sales.here()) {
+  if (a === "refresh" && !deviceApp && sales.here()) {
     sales.refresh();
     return run("read");
   }

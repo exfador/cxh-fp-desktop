@@ -81,7 +81,7 @@ const inbox = (() => {
       "Нет ответа от FunPay. Проверьте подключение.",
       "Could not reach FunPay. Check your connection.",
     );
-  window.chrome.webview.addEventListener("message", ({ data }) => {
+  cxhBridge.addEventListener("message", ({ data }) => {
     if (
       Number.isSafeInteger(data.noticeUnread) &&
       data.noticeUnread >= 0 &&
@@ -109,7 +109,7 @@ const inbox = (() => {
         waiting.delete(id);
         resolve(result);
       });
-      window.chrome.webview.postMessage({
+      cxhBridge.postMessage({
         id,
         action: "inbox",
         data: { mode, seller, ...params },

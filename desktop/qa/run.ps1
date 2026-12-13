@@ -7,7 +7,7 @@ try {
  if(!(Test-Path build/desktop-qa/Core/runtime/python.exe)){.\desktop\engine.ps1 -Destination build/desktop-qa -Python $Python}
  New-Item -ItemType Directory $dest|Out-Null
  Copy-Item build/desktop-qa/Core $core -Recurse
- Copy-Item app/bootstrap.py,app/desktop_live.py "$core/app" -Force
+ Copy-Item app/bootstrap.py,app/desktop_live.py,app/desktop_services.py "$core/app" -Force
  Copy-Item desktop/qa/live.py "$core/qa_live.py"
  $entry=Get-Content "$core/main.py" -Raw
  @"
@@ -27,6 +27,8 @@ def _offline(*args, **kwargs):
     raise AssertionError('No network during test')
 import socket
 socket.socket.connect = socket.getaddrinfo = _offline
+def checked_proxy(value):
+    return value if value == "socks5://dummy:dummy-pw@192.0.2.1:1080" else None
 def bot_username(token):
     assert token == '00000:' + 'x'*32
     return 'coxerhubfp_test_bot'
@@ -92,6 +94,7 @@ public static class CxhTestWindow {
  }
  $prefs=Get-Content "$core/storage/desktop.json" -Raw | ConvertFrom-Json
  if($prefs.notify.volume -ne 35 -or $prefs.notify.refund.on -or $prefs.notify.message.tone -ne 'custom' -or (Get-Item "$core/storage/desktop-sounds/message.wav").Length -ne 24044){throw 'Notification readback'}
+ if(!$prefs.notify.projectLinks -or $prefs.notify.projectDay -ne [int](Get-Date -Format yyyyMMdd)){throw 'Daily project links readback'}
  $sorts=$prefs.sorts
  if($sorts.sales -ne 'price-desc' -or $sorts.orders -ne 'attention' -or $sorts.stock -ne 'fewest' -or $sorts.logs -ne 'severity' -or $sorts.delivery -ne 'file' -or $sorts.reply -ne 'disabled' -or $sorts.plugins -ne 'disabled' -or $sorts.messages -notin @('unread','name-asc')){throw 'sort preference readback'}
  Push-Location $core

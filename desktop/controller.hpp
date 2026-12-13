@@ -1,6 +1,8 @@
 #pragma once
 #include "setup.hpp"
 #include "notify.hpp"
+#include "network.hpp"
+inline bool desktopUpgradeWarning = false;
 inline bool held(const fs::path &path) {
   if (!fs::exists(path))
     return false;
@@ -119,7 +121,7 @@ struct Controller {
   string previousState, logStamp, backupStamp;
   bool previousLive = false;
   HANDLE child = nullptr;
-  bool failed = false;
+  bool failed = false, firstRead = true;
   ULONGLONG lastBackup = 0;
   ~Controller() {
     if (child)
@@ -152,24 +154,29 @@ struct Controller {
         {"live", state == "active" && desktopLive::ready()},
         {"running", state != "failed" && state != "stopped"},
         {"configured", configured},
+        {"coreWarning", desktopUpgradeWarning},
         {"root", utf(fs::current_path().wstring())},
         {"theme", pref.value("theme", "dark")},
         {"lang", pref.value("lang", "ru")},
         {"sorts", pref.value("sorts", J::object())},
         {"notify", notices::settings(pref)},
         {"motion", pref.value("motion", true)},
+        {"login", startup::enabled()},
+        {"startBot", pref.value("startBot",false)},
         {"version", "1.1.14"},
         {"backup", fs::exists("backup.zip") ? secondsOf("backup.zip") : 0.0}};
     auto orders = async(launch::async, orderRows);
     auto log = async(launch::async, logRows);
     auto stock = async(launch::async, inventory);
     auto before = revision();
-    result["versions"] = {{"flag", editVersion(mainCfg)},
+    result["versions"] = {{"flag", editVersion(mainCfg)}, {"proxy",editVersion(mainCfg)}, {"template",editVersion(mainCfg)},
                           {"reply", editVersion(arCfg)},
                           {"delivery", editVersion(adCfg)},
                           {"plugin", editVersion(disabled)},
                           {"style", editVersion(prefs)}};
     Ini cfg(mainCfg);
+    result["network"] = network::view(cfg);
+    result["templates"] = messageSettings::view(cfg);
     result["telegram"] = cfg.get("Telegram", "enabled") == "1";
     for (auto &[flag, section] : flags)
       result["flags"][flag] = cfg.get(section, flag) == "1";
@@ -183,8 +190,17 @@ struct Controller {
     return result;
   }
   void operate(const string &a, const J &d, bool &applied) {
-    if (a == "read")
+    if (a == "read") {
+      if (firstRead) {
+        firstRead = false;
+        if (!desktopUpgradeWarning && fs::is_regular_file(mainCfg) && objectFile(prefs).value("startBot", false) &&
+            status() == "stopped" && !locked()) {
+          try { operate("start", {{"revision",revision()}}, applied); }
+          catch (...) {failed = true;}
+        }
+      }
       return;
+    }
     if (a == "open") {
       auto dir = d.value("folder", "");
       need(dir.empty() || dir == "configs" || dir == "storage/products" ||
@@ -204,7 +220,7 @@ struct Controller {
       return;
     }
     const bool live = current == "active";
-    const bool edit = a == "stock" || a == "reply" || a == "delivery" ||
+    const bool edit = a == "template" || a == "proxy" || a == "stock" || a == "reply" || a == "delivery" ||
                       a == "flag" || a == "plugin";
     need(a == "style" || a == "backup" || a == "verify" ||
              current == "stopped" || current == "failed" || (live && edit),
@@ -233,6 +249,23 @@ struct Controller {
         fs::remove("run/stop.request");
       child = launchProcess(L"main.py");
       failed = false;
+    } else if (a == "template") {
+      auto section = field(d,"section");
+      const auto values = messageSettings::validated(d);
+      Ini cfg(mainCfg);
+      need(cfg.has(section),"config");
+      if(live) return desktopLive::submit(a, {{"section",section},{"values",values},{"expected",expected}});
+      for(const auto &[key,v]:values.items()) cfg.setField(section,key,v.get<string>());
+      cfg.commit();
+    } else if (a == "proxy") {
+      need(fs::is_regular_file(mainCfg),"config");
+      const auto sec = network::section(d);
+      const auto address = network::value(d);
+      const bool check = d.value("check",true);
+      if (live)
+        return desktopLive::submit(a, {{"section",sec},{"address",address},
+                                       {"check",check},{"expected",expected}});
+      network::write(sec,address,check);
     } else if (a == "stock") {
       bool append = d.at("edit").get<bool>();
       need(fs::exists(path) == append, "exists");
@@ -271,6 +304,8 @@ struct Controller {
       auto pref = objectFile(prefs);
       pref["theme"] = theme;
       pref["lang"] = lang;
+      if (d.contains("login")) startup::setLogin(d.at("login").get<bool>());
+      if (d.contains("startBot")) pref["startBot"] = d.at("startBot").get<bool>();
       if (d.contains("motion")) pref["motion"] = d.at("motion").get<bool>();
       if (d.contains("sort")) {
         const auto &change = d.at("sort");

@@ -67,7 +67,7 @@ function showChatCard(
       ${field(t("Дата заказа", "Order date"), row && sales.issued(row))}
       ${field(t("Выдача", "Delivery"), local?.native && esc(orderLabel(local.native)))}
       ${field(t("Оценка", "Rating"), stars >= 1 && stars <= 5 ? `<span class="card-stars">${icon("Star", 16)}${stars} / 5</span>` : "")}
-    </div>`;
+    </div>${sales.parameters(r.parameters)}`;
   }
   function person(r) {
     const photo = r.photo || participant(r.uid === seller, c).photo;

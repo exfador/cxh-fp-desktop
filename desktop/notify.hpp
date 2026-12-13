@@ -10,7 +10,8 @@ inline const map<string, string> tones = {{"message", "drop"},
                                           {"paid", "coins"},
                                           {"closed", "chord"},
                                           {"refund", "wave"},
-                                          {"review", "stars"}};
+                                          {"review", "stars"},
+                                          {"connection", "alert"}};
 inline bool builtIn(const string &name) {
   return any_of(tones.begin(), tones.end(),
                 [&](const auto &v) { return name == v.second; });
@@ -24,12 +25,17 @@ inline J settings(const J &prefs) {
               {"sound", true},
               {"preview", false},
               {"tray", false},
+              {"projectLinks", true},
+              {"projectDay", 0},
               {"volume", 65}};
   const auto saved = prefs.value("notify", J::object());
   if (saved.is_object()) {
-    for (auto key : {"enabled", "sound", "preview", "tray"})
+    for (auto key : {"enabled", "sound", "preview", "tray", "projectLinks"})
       if (saved.contains(key) && saved.at(key).is_boolean())
         result[key] = saved.at(key);
+    if (saved.contains("projectDay") && saved.at("projectDay").is_number_integer() &&
+        saved.at("projectDay") >= 0 && saved.at("projectDay") <= 99991231)
+      result["projectDay"] = saved.at("projectDay");
     if (saved.contains("volume") && saved.at("volume").is_number_integer())
       result["volume"] = clamp(saved.at("volume").get<int>(), 0, 100);
   }
@@ -73,8 +79,11 @@ inline void update(J &prefs, const J &change) {
   if (key == "volume") {
     need(v.is_number_integer() && v >= 0 && v <= 100);
     config[key] = v;
+  } else if (key == "projectDay") {
+    need(v.is_number_integer() && v >= 10000101 && v <= 99991231);
+    config[key] = v;
   } else if (key == "enabled" || key == "sound" || key == "preview" ||
-             key == "tray") {
+             key == "tray" || key == "projectLinks") {
     need(v.is_boolean());
     config[key] = v;
   } else {
@@ -127,6 +136,7 @@ inline string synth(const string &tone) {
         {.106, 587.33, .38, .145},
         {.165, 783.99, .25, .13}}},
       {"wave", {{0, 698.46, .46, .115}, {.14, 466.16, .47, .128}}},
+      {"alert", {{0, 932.33, .45, .09}, {.135, 622.25, .48, .11}, {.27, 699, .40, .12}}},
       {"stars",
        {{0, 880, .33, .10},
         {.085, 1108.73, .34, .12},
