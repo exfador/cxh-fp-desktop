@@ -114,6 +114,7 @@ const features = () => ({
 function toast(msg, kind = "info") {
   clearTimeout(timer);
   const el = $("#toast");
+  clearTimeout(el._fade);
   el.hidden = false;
   el.className = kind;
   el.innerHTML =
@@ -128,7 +129,8 @@ function toast(msg, kind = "info") {
     "<span>" +
     esc(msg) +
     "</span>";
-  timer = setTimeout(() => (el.hidden = true), 3700);
+  motion.notice();
+  timer = setTimeout(() => motion.hideToast(el), 3700);
 }
 function error(key) {
   const errors = {
@@ -217,7 +219,7 @@ const viewFields = {
   flags: ["flags", "live"],
   backups: ["backup"],
   logs: ["logs"],
-  settings: ["root"],
+  settings: ["root", "motion"],
   notifications: ["notify"],
   orders: ["orders"],
 };
@@ -298,6 +300,8 @@ window.chrome.webview.addEventListener("message", ({ data }) => {
   if (data.unchanged) return;
   const previous = m;
   m = data.patch ? { ...m, ...data.patch } : data.view;
+  motion.apply(m.motion !== false);
+  if (previous.theme && previous.theme !== m.theme) motion.palette();
   const section = ordering.section();
   const reordered = ordering.mode(section, previous) !== ordering.mode(section);
   if (
@@ -315,6 +319,7 @@ window.chrome.webview.addEventListener("message", ({ data }) => {
     const themeButton = $(".header [data-act='theme']");
     if (themeButton)
       themeButton.innerHTML = icon(m.theme === "dark" ? "Sun" : "Moon");
+    if (previous.theme) motion.spin(themeButton, 140);
     if ($("#theme")) {
       $("#theme").value = m.theme;
       choices.sync($("#theme"));
@@ -519,7 +524,7 @@ function content() {
   if (page === "notifications") return notifications.layout();
   if (sales.remote()) return sales.orders();
   if (page === "settings")
-    return `<section class="panel pad stack"><h2>${t("Интерфейс", "Interface")}</h2><div class="pair"><label>${t("Язык", "Language")}<select id="lang"><option value="ru">Русский</option><option value="en" ${m.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("Оформление", "Appearance")}<select id="theme"><option value="dark">${t("Тёмное", "Dark")}</option><option value="light" ${m.theme === "light" ? "selected" : ""}>${t("Светлое", "Light")}</option></select></label></div><div class="actions">${btn("page:notifications", "Bell", t("Уведомления и звуки", "Notifications and sounds"))}</div></section>
+    return `<section class="panel pad stack"><h2>${t("Интерфейс", "Interface")}</h2><div class="pair"><label>${t("Язык", "Language")}<select id="lang"><option value="ru">Русский</option><option value="en" ${m.lang === "en" ? "selected" : ""}>English</option></select></label><label>${t("Оформление", "Appearance")}<select id="theme"><option value="dark">${t("Тёмное", "Dark")}</option><option value="light" ${m.theme === "light" ? "selected" : ""}>${t("Светлое", "Light")}</option></select></label></div>${motion.preference()}<div class="actions">${btn("page:notifications", "Bell", t("Уведомления и звуки", "Notifications and sounds"))}</div></section>
  ${desktopUpdates.layout()}
  <section class="panel pad stack"><h2>FunPay · ${states()[m.status]}</h2><p>${esc(m.root)}</p><div class="actions">${folder("")}${btn("folder:configs", "Settings2", t("Конфигурация", "Configuration"))}${!m.configured && !m.running ? btn("setup", "Plus", t("Настроить бота", "Set up bot"), "primary") : ""}</div><p>${t("Настройки аккаунта находятся в configs. Не передавайте файлы настроек или резервные копии другим людям. Закрытие панели не останавливает бота.", "Account settings are in configs. Keep configuration and backups private. Closing this window leaves the bot running.")}</p></section>`;
   if (page === "flags")
@@ -717,6 +722,8 @@ function filter() {
 }
 function render() {
   choices.close();
+  const previousPage = document.body.dataset.page;
+  const switches = previousPage === page ? motion.controls() : null;
   document.body.dataset.page = page;
   const activeKey = document.activeElement?.dataset?.act;
   const activeRow = document.activeElement?.dataset?.row;
@@ -748,7 +755,7 @@ function render() {
     $("#rail")._markup = railMarkup;
   }
   stage.innerHTML = `<div class="scrim" data-act="menu"></div><div class="wrap"><header class="between header"><div class="row">${sq("menu", "Menu", t("Меню", "Menu"), "hamb")}<h1>${pages()[page][1]}</h1></div><div class="actions"><time>${icon("Calendar", 16)}${new Date().toLocaleDateString(t("ru-RU", "en-GB"), { day: "numeric", month: "long", year: "numeric" })}</time>${sq("refresh", "RefreshCw", t("Обновить", "Refresh"))}${sq("theme", m.theme === "dark" ? "Sun" : "Moon", t("Сменить тему", "Switch theme"), "theme")}</div></header>
- <div class="stack">${content()}</div></div>`;
+ <div class="stack">${content()}</div>${motion.dock()}</div>`;
   $(".hamb").setAttribute(
     "aria-expanded",
     String(document.body.classList.contains("menu")),
@@ -784,6 +791,8 @@ function render() {
   }
   if (activeId?.endsWith("-toggle") || activeId === "volume")
     document.getElementById(activeId)?.focus({ preventScroll: true });
+  motion.section(previousPage);
+  motion.changed(switches);
 }
 function sheet(title, body, ok, fn) {
   submit = fn;
@@ -949,7 +958,12 @@ document.addEventListener("keydown", (e) => {
   }
 });
 document.addEventListener("click", (e) => {
-  const action = e.target.closest("[data-act]")?.dataset.act;
+  const quick = e.target.closest("[data-quick]")?.dataset.quick;
+  const action = quick
+    ? quick === "menu"
+      ? "menu"
+      : "page:" + quick
+    : e.target.closest("[data-act]")?.dataset.act;
   if (!action || e.detail > 1) return;
   if (pending?.silent) pending = null;
   if (pending) return;
@@ -972,6 +986,13 @@ document.addEventListener("click", (e) => {
     $("#query").focus();
     return;
   }
+  if (a === "motion")
+    return run("style", {
+      lang: m.lang,
+      theme: m.theme,
+      motion: m.motion === false,
+    });
+  if (a === "refresh") motion.spin(e.target.closest("button"));
   if (a === "update") return desktopUpdates.command(i);
   if (a === "notice") return notifications.command(i);
   if (a === "close") return dialog.close();
@@ -983,6 +1004,11 @@ document.addEventListener("click", (e) => {
     $(".wrap").inert = false;
     $(".hamb").setAttribute("aria-expanded", "false");
     if (i === page) {
+      if (quick)
+        window.scrollTo({
+          top: 0,
+          behavior: motion.allowed() ? "smooth" : "instant",
+        });
       if (fromMenu) $(".hamb").focus({ preventScroll: true });
       return;
     }
@@ -1193,6 +1219,7 @@ function startSetup() {
   showStep(0);
 }
 function showStep(index) {
+  const priorStep = step;
   step = index;
   document
     .querySelectorAll(".step")
@@ -1225,6 +1252,7 @@ function showStep(index) {
       .join("");
   }
   dialog.scrollTop = 0;
+  motion.step(index, priorStep);
   ($(".step:not([hidden]) input") || $("#commit")).focus({
     preventScroll: true,
   });

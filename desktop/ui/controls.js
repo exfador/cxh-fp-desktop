@@ -109,6 +109,7 @@ const choices = (() => {
     open = { select, toggle, list, index: select.selectedIndex };
     toggle.setAttribute("aria-expanded", "true");
     toggle.setAttribute("aria-controls", list.id);
+    motion.settleAt(toggle);
     (select.closest("dialog") || document.body).append(list);
     position();
     highlight(select.selectedIndex);

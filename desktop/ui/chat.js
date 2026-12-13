@@ -157,6 +157,7 @@ const inbox = (() => {
     const total =
       (!here() ? backgroundUnread : null) ??
       contacts.filter((c) => c.unread).length;
+    motion.unread(total);
     const nav = $('[data-act="page:messages"]');
     if (nav && nav.dataset.unread !== String(total)) {
       nav.dataset.unread = String(total);
@@ -226,7 +227,22 @@ const inbox = (() => {
       $("#peerHead")._tag = tag;
     }
   }
+  let watchTimeline;
+  function observeTimeline(el) {
+    let atEnd = true;
+    const mark = () => {
+      atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    };
+    el.addEventListener("scroll", mark, { passive: true });
+    watchTimeline = new ResizeObserver(() => {
+      if (atEnd && el.isConnected && !filterHistory)
+        el.scrollTop = el.scrollHeight;
+    });
+    watchTimeline.observe(el);
+    mark();
+  }
   function thread() {
+    watchTimeline?.disconnect();
     if (!here()) return;
     const c = current(),
       root = $("#conversation");
@@ -259,6 +275,7 @@ const inbox = (() => {
     head();
     historyView("end");
     compose();
+    observeTimeline($("#timeline"));
   }
   function rich(str, plain = esc) {
     return str
@@ -407,6 +424,7 @@ const inbox = (() => {
             : place === "end" || end
               ? el.scrollHeight
               : y;
+      motion.incoming(el, rows, place, end || place === "end", needle);
     }
     const previous = el.querySelector(".older");
     if (previous) previous.disabled = state.loading;
@@ -669,6 +687,7 @@ const inbox = (() => {
     filterHistory = "";
     people();
     thread();
+    motion.chat(true);
     load(id);
   }
   async function mute() {
@@ -709,6 +728,7 @@ const inbox = (() => {
       filterHistory = "";
       thread();
       people();
+      motion.chat(false);
       return;
     }
     if (!current()) return;
@@ -905,6 +925,8 @@ const inbox = (() => {
     true,
   );
   function mount() {
+    watchTimeline?.disconnect();
+    watchTimeline = null;
     stamp();
     if (!here()) return;
     people();

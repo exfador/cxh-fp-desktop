@@ -82,7 +82,7 @@
         box.right <= innerWidth &&
         box.top >= 0 &&
         box.bottom <= innerHeight,
-      "fits " + id,
+      "fits " + id + " " + [box.left,box.top,box.right,box.bottom,innerWidth,innerHeight,toggle.getBoundingClientRect().top,getComputedStyle(dialog).translate].join("/"),
     );
     const index = Array.from(field.options).findIndex(
       (opt) => opt.value === value,
@@ -247,8 +247,38 @@
     await go("home");
     expect(true, "viewport " + innerWidth + "x" + innerHeight);
     fits("home");
+    const dockVisible = innerWidth <= 760 && innerHeight > 540;
+    expect(
+      Boolean($(".quick-tabs").offsetWidth) === dockVisible,
+      "adaptive navigation",
+    );
+    if (dockVisible) {
+      $('[data-quick="orders"]').click();
+      await settle();
+      expect(
+        page === "orders" &&
+          $('[data-quick="orders"]').getAttribute("aria-current") === "page",
+        "quick orders",
+      );
+      $('[data-quick="menu"]').click();
+      await settle();
+      expect(
+        document.body.classList.contains("menu") && $(".wrap").inert,
+        "drawer on top",
+      );
+      await click("page:home");
+      expect(
+        !document.body.classList.contains("menu") && !$(".wrap").inert,
+        "drawer restores interaction",
+      );
+    }
     await click("start");
     expect(dialog.open, "launch confirmation");
+    const bounds = dialog.getBoundingClientRect();
+    expect(
+      bounds.width <= innerWidth && bounds.height <= innerHeight,
+      "dialog fits viewport",
+    );
     await click("close");
     await go("messages");
     const until = async (test, id) => {
@@ -317,6 +347,16 @@
       "auto reply",
     );
     const chatGeometry = () => {
+      expect(
+        !$(".quick-tabs").offsetWidth &&
+          $("#timeline").clientHeight > 44 &&
+          $(".composer").getBoundingClientRect().bottom <= innerHeight + 12,
+        "chat visible above input",
+      );
+      expect(
+        $(".conversation").scrollWidth <= $(".conversation").clientWidth + 1,
+        "chat width",
+      );
       const mine = $(".letter.mine"),
         peer = $(".letter.incoming");
       const selfBounds = mine.getBoundingClientRect(),
@@ -1197,6 +1237,28 @@
     );
     await click("close");
     await go("settings");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    expect(
+      $(".motion-pref").disabled === reduced,
+      "follows system motion preference",
+    );
+    if (!reduced) {
+      await click("motion");
+      expect(
+        !motion.allowed() &&
+          !m.motion &&
+          $(".motion-pref").getAttribute("aria-checked") === "false",
+        "animations disabled",
+      );
+      await go("home");
+      expect(
+        !$(".hero").getAnimations({ subtree: true }).length,
+        "no animated home in reduced mode",
+      );
+      await go("settings");
+      await click("motion");
+      expect(m.motion && motion.allowed(), "animations enabled");
+    }
     const autoSwitch = () =>
       document
         .querySelector('[data-act="update:toggle"]')

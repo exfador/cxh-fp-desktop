@@ -1,6 +1,6 @@
 #pragma once
 #ifndef CXH_VERSION
-#define CXH_VERSION "1.0.0"
+#define CXH_VERSION "1.1.0"
 #endif
 namespace desktopRelease {
 inline constexpr char version[] = CXH_VERSION;

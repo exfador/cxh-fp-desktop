@@ -552,6 +552,7 @@ const sales = (() => {
     if (a === "turn") {
       offset = Math.max(0, offset + (i === "prev" ? -limit : limit));
       filterRows();
+      motion.enter($("#results"), 0, 6);
       window.scrollTo(0, 0);
       $("#query").focus({ preventScroll: true });
       return true;
@@ -570,6 +571,10 @@ const sales = (() => {
       stage.replaceChildren();
     }
     render();
+    if (a === "period") {
+      motion.enter($(".metrics") || $("#results"));
+      motion.playRatios();
+    } else if (a === "origin") motion.enter($("#results"));
     if (a === "sales" && i && $("#filter")) {
       $("#filter").value = i;
       choices.sync($("#filter"));

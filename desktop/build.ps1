@@ -19,6 +19,7 @@ try {
     $html=$html.Replace('@@CONTROLS@@',(Get-Content 'desktop\ui\controls.js' -Raw -Encoding utf8))
     $html=$html.Replace('@@SORT@@',(Get-Content 'desktop\ui\sort.js' -Raw -Encoding utf8))
     $html=$html.Replace('@@ICONS@@',(Get-Content 'desktop\ui\rune.svg' -Raw -Encoding utf8)).Replace('@@APP@@',(Get-Content 'desktop\ui\app.js' -Raw -Encoding utf8))
+    $html=$html.Replace('@@MOTIONCSS@@',(Get-Content 'desktop\ui\motion.css' -Raw -Encoding utf8)).Replace('@@MOTIONJS@@',(Get-Content 'desktop\ui\motion.js' -Raw -Encoding utf8))
     $html=$html.Replace('@@UPDATES@@',(Get-Content 'desktop\ui\update.js' -Raw -Encoding utf8))
     $html=$html.Replace('@@CARDS@@',(Get-Content 'desktop\ui\cards.js' -Raw -Encoding utf8))
     $html=$html.Replace('@@CHATJS@@',(Get-Content 'desktop\ui\chat.js' -Raw -Encoding utf8)).Replace('@@CHATCSS@@',(Get-Content 'desktop\ui\chat.css' -Raw -Encoding utf8))

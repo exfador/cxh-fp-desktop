@@ -379,7 +379,7 @@ static LRESULT CALLBACK proc(HWND h, UINT message, WPARAM wp, LPARAM lp) {
   case WM_GETMINMAXINFO: {
     auto info = reinterpret_cast<MINMAXINFO *>(lp);
     const auto dpi = GetDpiForWindow(h);
-    RECT client{0, 0, MulDiv(320, dpi, 96), MulDiv(460, dpi, 96)};
+    RECT client{0, 0, MulDiv(320, dpi, 96), MulDiv(360, dpi, 96)};
     AdjustWindowRectExForDpi(&client, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
     info->ptMinTrackSize = {client.right - client.left,
                             client.bottom - client.top};

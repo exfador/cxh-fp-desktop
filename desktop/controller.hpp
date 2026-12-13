@@ -157,6 +157,7 @@ struct Controller {
         {"lang", pref.value("lang", "ru")},
         {"sorts", pref.value("sorts", J::object())},
         {"notify", notices::settings(pref)},
+        {"motion", pref.value("motion", true)},
         {"version", "1.1.14"},
         {"backup", fs::exists("backup.zip") ? secondsOf("backup.zip") : 0.0}};
     auto orders = async(launch::async, orderRows);
@@ -270,6 +271,7 @@ struct Controller {
       auto pref = objectFile(prefs);
       pref["theme"] = theme;
       pref["lang"] = lang;
+      if (d.contains("motion")) pref["motion"] = d.at("motion").get<bool>();
       if (d.contains("sort")) {
         const auto &change = d.at("sort");
         const auto section = change.at("section").get<string>();

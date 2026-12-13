@@ -1765,9 +1765,6 @@ dialog {
   box-shadow: 0 24px 96px #0006;
   scrollbar-width: thin;
 }
-dialog[open] {
-  animation: reveal 0.16s ease-out;
-}
 dialog .sheet {
   padding: 24px;
   gap: 18px;

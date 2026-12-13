@@ -1,0 +1,676 @@
+.motion-pref {
+  gap: 14px;
+  padding: 10px 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+.motion-pref:enabled:hover {
+  background: none;
+  color: var(--accent);
+}
+.motion-pref > svg {
+  color: var(--accent);
+}
+.motion-pref small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.quick-tabs {
+  display: none;
+}
+.ratios {
+  transform-origin: left center;
+}
+body {
+  min-height: 100dvh;
+}
+#toast {
+  pointer-events: none;
+}
+#rail,
+dialog {
+  overscroll-behavior: contain;
+}
+dialog {
+  max-height: calc(100dvh - 28px);
+}
+:where(button, [role="button"]) {
+  touch-action: manipulation;
+}
+:where(button, input, textarea):focus-visible {
+  scroll-margin-block: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.no-motion) {
+    --settle: cubic-bezier(0.2, 0.82, 0.22, 1);
+    --snap: cubic-bezier(0.18, 0.83, 0.3, 1.22);
+  }
+  .palette-change
+    :is(
+      body,
+      aside,
+      .panel,
+      dialog,
+      .peer-head,
+      .people,
+      .composer,
+      .typing,
+      .mail,
+      .letter-body,
+      .toolbar,
+      .query-box,
+      .picker,
+      .field,
+      .stack,
+      .header,
+      .quick-tabs
+    ) {
+    transition:
+      background-color 0.19s ease,
+      color 0.17s ease,
+      border-color 0.17s ease;
+  }
+  :root:not(.no-motion) .toggle.flipped::before {
+    animation: knob-back 0.23s var(--settle);
+  }
+  :root:not(.no-motion) .toggle.flipped.on::before {
+    animation-name: knob-forward;
+  }
+  @keyframes knob-forward {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(16px);
+    }
+  }
+  @keyframes knob-back {
+    from {
+      transform: translateX(16px);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  dialog[open] > .sheet {
+    animation: sheet-in 0.22s var(--settle);
+  }
+  dialog[open]::backdrop {
+    animation: shade-in 0.16s ease-out;
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+      scale: 0.98;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  @keyframes shade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .wizard .tracks i {
+    transition: background-color 0.23s ease;
+  }
+  .choices {
+    transform-origin: top;
+    animation: items-in 0.16s var(--settle);
+  }
+  @keyframes items-in {
+    from {
+      opacity: 0;
+      scale: 0.995 0.97;
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+  #toast {
+    animation: none;
+    transition:
+      opacity 0.14s,
+      translate 0.14s;
+  }
+  #toast.leaving {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  .notice-rule .ic,
+  .motion-pref svg,
+  .sq .rune,
+  .primary .rune,
+  .quick-tabs button span,
+  .entry > .rune:last-child,
+  .sale > .rune:last-child,
+  .panelhead .lite .rune,
+  .metric b,
+  .peer .portrait,
+  .peer-profile .portrait {
+    transition:
+      scale 0.18s var(--snap),
+      translate 0.2s var(--settle),
+      rotate 0.24s var(--settle),
+      background-color 0.16s ease,
+      color 0.16s ease;
+  }
+  .quick-tabs.moving button[aria-current] span {
+    animation: tab-in 0.24s var(--snap);
+  }
+  @keyframes tab-in {
+    from {
+      scale: 0.85;
+    }
+    to {
+      scale: 1;
+    }
+  }
+  .counter,
+  .media-row {
+    animation: items-in 0.2s var(--settle);
+  }
+  .wrap .split .panel,
+  .intro {
+    min-width: 0;
+  }
+  .quick-tabs button:active span,
+  .sq:enabled:active .rune {
+    scale: 0.88;
+  }
+  .peer .portrait img,
+  .letter-face img,
+  .buyer-avatar img {
+    animation: shade-in 0.18s ease-out;
+  }
+  .picker[aria-expanded="true"] > svg:last-child {
+    transform: rotate(180deg);
+  }
+  .peer-head .notify .rune {
+    transition: rotate 0.21s var(--snap);
+  }
+  .tracks .filled {
+    transform-origin: left;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .entry:enabled:hover > .rune:last-child,
+    .sale:enabled:hover > .rune:last-child,
+    .panelhead .lite:enabled:hover .rune {
+      translate: 2px 0;
+    }
+    .sq:enabled:hover .rune,
+    .metric:hover b,
+    .peer-profile:hover .portrait,
+    .peer:hover .portrait,
+    .primary:enabled:hover .rune {
+      scale: 1.055;
+    }
+    .peer-head .notify:enabled:hover .rune,
+    .motion-pref:enabled:hover .rune {
+      rotate: -10deg;
+    }
+    .sq[data-act="refresh"]:hover .rune {
+      rotate: 25deg;
+    }
+  }
+}
+@media (max-width: 950px) {
+  #rail {
+    width: min(278px, 84vw);
+    padding-block: max(16px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    transition:
+      transform 0.23s cubic-bezier(0.25, 0.85, 0.25, 1),
+      visibility 0s linear 0.23s;
+  }
+  body.menu #rail {
+    transition-delay: 0s;
+  }
+  body.menu {
+    overflow: hidden;
+  }
+  #rail .brand {
+    padding-bottom: 18px;
+  }
+  #rail button {
+    min-height: 43px;
+    padding-inline: 14px;
+    font-size: 15px;
+  }
+  #rail footer {
+    padding-top: 14px;
+  }
+  .scrim,
+  body.menu .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0;
+    background: rgb(2 8 18 / 0.5);
+    transition: opacity 0.19s ease;
+  }
+  body.menu .scrim {
+    pointer-events: auto;
+    opacity: 1;
+  }
+  #stage .header {
+    min-height: 68px;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --tabs: calc(62px + env(safe-area-inset-bottom, 0px));
+    --gap: 14px;
+    --margin: clamp(10px, 3vw, 20px);
+    scroll-padding-block: 66px calc(var(--tabs) + 10px);
+  }
+  main {
+    padding: 0 max(env(safe-area-inset-right), var(--margin))
+      calc(var(--tabs) + 16px) max(env(safe-area-inset-left), var(--margin));
+  }
+  #stage .header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    min-height: 60px;
+    gap: 8px;
+    background: var(--base);
+    padding-block-start: env(safe-area-inset-top);
+  }
+  .header .row {
+    gap: 6px;
+    min-width: 0;
+  }
+  .header .actions {
+    gap: 0;
+    flex-shrink: 0;
+  }
+  .header .sq {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .header time {
+    display: none;
+  }
+  .header h1 {
+    font-size: clamp(18px, 4vw, 23px);
+  }
+  .quick-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    min-height: var(--tabs);
+    padding: 4px max(5px, env(safe-area-inset-right))
+      calc(4px + env(safe-area-inset-bottom))
+      max(5px, env(safe-area-inset-left));
+    background: var(--side);
+    box-shadow: 0 -1px var(--line);
+  }
+  .quick-tabs button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2px;
+    gap: 2px;
+    min-width: 0;
+    min-height: 48px;
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 500;
+    color: var(--sub);
+    background: none;
+  }
+  .quick-tabs button span {
+    display: grid;
+    place-items: center;
+    position: relative;
+    height: 27px;
+    width: 50px;
+    border-radius: 20px;
+  }
+  .quick-tabs button[aria-current] {
+    font-weight: 650;
+    color: var(--accent);
+  }
+  .quick-tabs button[aria-current] span {
+    background: var(--selected);
+  }
+  .quick-tabs span[data-count]::after {
+    content: attr(data-count);
+    position: absolute;
+    top: -2px;
+    right: 0;
+    padding: 2px 4px;
+    line-height: 1.1;
+    min-width: 15px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--accent);
+  }
+  main:has(#mail) > .wrap {
+    padding-bottom: calc(var(--tabs) + 8px);
+  }
+  main:has(#mail.chosen) > .wrap {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  main:has(.mail.chosen) .quick-tabs {
+    display: none;
+  }
+  main:has(.mail.chosen) .header h1 {
+    font-size: 18px;
+  }
+  #toast {
+    bottom: calc(var(--tabs) + 12px);
+    left: var(--margin);
+    right: var(--margin);
+    max-width: 420px;
+    margin-inline: auto;
+  }
+  body:has(.mail.chosen) #toast {
+    bottom: 92px;
+  }
+  .pad {
+    padding: clamp(14px, 4vw, 20px);
+  }
+  .people-tools {
+    padding-top: 12px;
+  }
+  .intro .actions {
+    flex-wrap: wrap;
+  }
+  #mail .typing textarea,
+  .find-peer input,
+  dialog :is(input, textarea) {
+    font-size: 16px;
+  }
+  .mail .timeline {
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 530px) {
+  dialog,
+  dialog.wizard,
+  dialog:has(.card-status) {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - max(10px, env(safe-area-inset-top)));
+    border-radius: 20px 20px 0 0;
+    overscroll-behavior: contain;
+  }
+  dialog .sheet {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  dialog .sheet > .between:first-child {
+    position: sticky;
+    top: -1px;
+    z-index: 2;
+    padding: 10px 0;
+    margin-top: -8px;
+    margin-bottom: -6px;
+    background: var(--panel);
+  }
+  dialog[open] > .sheet {
+    animation-name: phone-sheet;
+  }
+  @keyframes phone-sheet {
+    from {
+      opacity: 0.55;
+      translate: 0 32px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  dialog .foot button {
+    min-height: 44px;
+  }
+  dialog .foot {
+    gap: 8px;
+  }
+  .feature > .rune {
+    width: 19px;
+    height: 19px;
+  }
+  #stage .header .row {
+    gap: 4px;
+  }
+  .motion-pref {
+    gap: 10px;
+  }
+  .motion-pref > svg {
+    align-self: flex-start;
+    margin-top: 1px;
+  }
+  .motion-pref small {
+    font-size: 12px;
+  }
+  #desktop-updates .actions button {
+    width: 100%;
+  }
+}
+@media (max-height: 540px) {
+  :root {
+    --tabs: 0px;
+    scroll-padding-bottom: 6px;
+    --gap: 12px;
+  }
+  #stage .header {
+    min-height: 50px;
+  }
+  @media (max-width: 760px) {
+    #stage:has(.mail.chosen) .header {
+      display: none;
+    }
+  }
+  main:has(#mail) > .wrap {
+    padding-bottom: 4px;
+  }
+  .quick-tabs {
+    display: none;
+  }
+  .peer-head,
+  #mail .peer-head {
+    padding-block: 3px;
+    min-height: 48px;
+  }
+  #mail .timeline {
+    padding-block: 10px;
+  }
+  .people-tools {
+    padding-top: 6px;
+  }
+  #mail .composer {
+    padding-block: 5px;
+  }
+  #mail #draft {
+    max-height: 18dvh;
+  }
+  #mail .media-row {
+    max-height: 60px;
+  }
+  #mail #chatWarning {
+    max-height: 54px;
+  }
+  .find-history {
+    padding-block: 4px;
+  }
+  #toast {
+    bottom: 10px;
+  }
+  dialog {
+    max-height: calc(100dvh - 12px);
+  }
+  dialog .sheet {
+    gap: 12px;
+    padding-block: 12px;
+  }
+}
+@media (min-width: 1700px) {
+  :root {
+    --rail: clamp(240px, 14vw, 288px);
+    --gap: 24px;
+  }
+  .wrap {
+    max-width: clamp(1380px, 79vw, 1740px);
+  }
+  aside {
+    padding-inline: 20px;
+  }
+  #rail button {
+    min-height: 46px;
+  }
+  #stage .header {
+    min-height: 94px;
+  }
+  .mail {
+    grid-template-columns: clamp(330px, 21vw, 406px) minmax(0, 1fr);
+  }
+  .mail .timeline {
+    padding: 28px 34px;
+  }
+  .letter-content {
+    max-width: min(76%, 830px);
+  }
+  .hero {
+    min-height: 270px;
+  }
+  .panelhead {
+    padding-inline: 28px;
+  }
+}
+@media (pointer: coarse) {
+  .sq,
+  .header .sq,
+  #mail .peer-head .sq,
+  #mail .peer-head .notify,
+  #mail #sort-toggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  button.line,
+  button.primary,
+  #rail button,
+  .picker,
+  .notice-switch,
+  .motion-pref {
+    min-height: 44px;
+  }
+  .range button,
+  .switches button {
+    min-height: 40px;
+  }
+  :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+.no-motion *,
+.no-motion *::before,
+.no-motion *::after,
+.no-motion dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog::backdrop {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 530px) {
+  .hero:has(.seller) .seller {
+    max-width: 70%;
+    gap: 8px;
+  }
+  .hero .seller h2 {
+    font-size: clamp(18px, 4.7vw, 21px);
+    text-wrap: balance;
+  }
+  .hero:has(.seller) .mascot {
+    right: 0;
+    width: 31%;
+    max-height: clamp(110px, 31vw, 136px);
+    mask-image: radial-gradient(ellipse at 50% 30%, black 47%, transparent 76%);
+    background-size: clamp(168px, 48vw, 216px);
+  }
+  .hero .seller-info {
+    line-height: 1.45;
+    font-size: 12px;
+  }
+  .seller-face {
+    width: 36px;
+    height: 36px;
+  }
+  .hero .intro .actions {
+    margin-top: 12px;
+  }
+  .hero .funds strong {
+    font-size: clamp(14px, 4.1vw, 17px);
+  }
+  .hero .intro .actions button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) and (min-height: 541px) {
+  #stage:has(#mail.chosen) > .wrap {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  #stage:has(#mail.chosen) .header {
+    display: none;
+  }
+  #stage:has(#mail.chosen) > .wrap {
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+  #stage:has(#mail.chosen) .compose-hint {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  #mail.chosen .peer-head .sq,
+  #mail.chosen .peer-head .notify {
+    min-height: 42px;
+    min-width: 40px;
+  }
+  #mail.chosen .peer-profile {
+    min-height: 42px;
+  }
+  #mail.chosen .peer-head {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 360px) {
+  #mail.chosen .peer-profile > svg {
+    display: none;
+  }
+  #mail.chosen .peer-head .row {
+    gap: 4px;
+  }
+  .seller .seller-face {
+    width: 32px;
+    height: 32px;
+  }
+}
