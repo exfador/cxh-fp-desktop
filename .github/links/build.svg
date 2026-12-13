@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="207" height="36" viewBox="0 0 207 36" role="img" aria-label="Сборка из исходников">
+  <rect width="207" height="36" rx="9" fill="#1c2b3c"/>
+  <g transform="translate(12 9) scale(.75)" color="#80d6ff"><g fill="none"><path d="M4 17L10 11L4 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 17H20" stroke="currentColor" stroke-opacity="0.78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+  <text x="39" y="23" fill="#f1f7ff" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600" textLength="151" lengthAdjust="spacingAndGlyphs">Сборка из исходников</text>
+</svg>

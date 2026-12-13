@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="198" height="36" viewBox="0 0 198 36" role="img" aria-label="Скачать для Windows">
+  <rect width="198" height="36" rx="9" fill="#80d6ff"/>
+  <g transform="translate(12 9) scale(.75)" color="#08273c"><path fill="currentColor" d="M2 3.5 10.8 2.3V11H2zM12.5 2 22 .7V11h-9.5zM2 12.6h8.8v8.8L2 20.2zM12.5 12.6H22V23l-9.5-1.3z"/></g>
+  <text x="39" y="23" fill="#08273c" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600" textLength="142" lengthAdjust="spacingAndGlyphs">Скачать для Windows</text>
+</svg>

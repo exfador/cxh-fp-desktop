@@ -1,4 +1,4 @@
-# CXH FP visual identity
+### CXH FP visual identity
 
 The project mascot is an arctic fox on a midnight-blue background.
 
@@ -6,5 +6,4 @@ The project mascot is an arctic fox on a midnight-blue background.
 - `avatar.jpg`: JPEG copy of the mascot.
 - `../../bot-profile/avatar.jpg`: editable photo used by the Telegram bot.
 
-Project: https://t.me/funpay_coxerhub
-Contact: https://t.me/coxerhub
+[![Project channel](../../.github/links/project.svg)](https://t.me/funpay_coxerhub) [![Contact](../../.github/links/contact.svg)](https://t.me/coxerhub)
