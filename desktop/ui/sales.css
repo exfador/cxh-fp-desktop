@@ -1,0 +1,423 @@
+.sale-slot {
+  display: contents;
+}
+.hero:has(.seller) {
+  padding-block: 22px;
+}
+.seller,
+.seller-face,
+.funds,
+.range,
+.metrics,
+.ratios,
+.pager,
+.sale-caption {
+  display: flex;
+  align-items: center;
+}
+.seller {
+  gap: 14px;
+  margin: 12px 0 7px;
+}
+.seller-face {
+  position: relative;
+  justify-content: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  background: #22496e;
+  border-radius: 50%;
+  font-size: 23px;
+  font-weight: 600;
+  overflow: hidden;
+}
+.seller-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.seller > div {
+  min-width: 0;
+}
+.hero .seller h2 {
+  margin: 0 0 3px;
+  max-width: 100%;
+  font-size: 29px;
+}
+.seller-info,
+.funds span {
+  font-size: 13px;
+  font-weight: 400;
+  color: #c0d4e9;
+}
+.hero button.funds {
+  padding: 5px 8px;
+  min-height: 36px;
+  margin-left: -8px;
+  max-width: 100%;
+  color: #f6fcff;
+  justify-content: flex-start;
+  gap: 6px 15px;
+  flex-wrap: wrap;
+}
+.funds strong {
+  font-size: 17px;
+}
+.funds svg {
+  color: #a7daff;
+}
+.hero .funds:hover {
+  background: #ffffff16;
+}
+.hero .intro:has(.funds) .actions {
+  margin-top: 13px;
+}
+.balances {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.balances th,
+.balances td {
+  text-align: right;
+  padding-block: 12px;
+  font-weight: 600;
+}
+.balances th:first-child {
+  text-align: left;
+}
+.balances th {
+  color: var(--sub);
+  font-size: 13px;
+}
+.balances tr {
+  border-bottom: 1px solid var(--line);
+}
+.balances td:last-child {
+  color: var(--good);
+}
+.sales-summary {
+  padding: 16px 24px 15px;
+}
+.sales-summary > .between,
+.order-switch,
+.sale-caption {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.range {
+  padding: 3px;
+  gap: 2px;
+  background: var(--base);
+  border-radius: 11px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.order-switch .range {
+  background: var(--side);
+}
+.range button {
+  padding: 6px 12px;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 32px;
+  min-width: 0;
+  border-radius: 8px;
+}
+.range button:hover {
+  color: var(--text);
+}
+.range [aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 600;
+}
+.metrics {
+  margin: 10px -12px 12px;
+  align-items: stretch;
+}
+.PAID {
+  --tone: var(--accent);
+}
+.CLOSED {
+  --tone: var(--good);
+}
+.REFUNDED {
+  --tone: var(--warn);
+}
+.OTHER {
+  --tone: var(--sub);
+}
+.metric {
+  min-width: 0;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.metric:disabled {
+  opacity: 1;
+}
+.metric span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--sub);
+  font-weight: 400;
+}
+.metric:not(:first-child) span:before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.metric b {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.metric:hover:enabled b {
+  color: var(--accent);
+}
+.ratios {
+  height: 6px;
+  gap: 2px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--line);
+}
+.ratios i {
+  background: var(--tone);
+  min-width: 4px;
+  height: 100%;
+}
+.sale-caption {
+  justify-content: space-between;
+}
+.sales-summary .sale-caption {
+  margin-top: 12px;
+}
+.sale-caption small {
+  font-size: 13px;
+}
+.sale-caption strong {
+  color: var(--text);
+}
+.sale-caption .lite {
+  min-height: 30px;
+  font-size: 13px;
+  padding: 4px 6px;
+}
+.sale-caption .lite svg {
+  width: 16px;
+  height: 16px;
+}
+.sale > .portrait {
+  width: 35px;
+  height: 35px;
+  font-size: 14px;
+}
+@media (max-width: 540px) {
+  .sale > .portrait {
+    width: 27px;
+    height: 27px;
+    font-size: 12px;
+  }
+  .entry.sale {
+    gap: 7px;
+  }
+}
+.sale .buyer {
+  margin-left: 7px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--sub);
+}
+.sale :is(.buyer, .sale-description),
+.sale strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sale .right {
+  flex: none;
+}
+.sale .right small,
+.sheet .between strong[class] {
+  color: var(--tone);
+}
+.sale-text {
+  color: var(--text);
+  margin-top: 4px;
+}
+.pager {
+  justify-content: center;
+  padding: 12px 15px 20px;
+  gap: 16px;
+}
+.pager button:last-child {
+  flex-direction: row-reverse;
+}
+.pager[hidden] {
+  display: none;
+}
+@media (max-width: 1110px) {
+  .sales-summary {
+    padding: 16px 18px;
+  }
+  .hero button.funds {
+    gap: 6px 10px;
+  }
+  .funds strong {
+    font-size: 15px;
+  }
+  .sale {
+    gap: 10px;
+  }
+}
+@media (max-width: 730px) {
+  .hero .intro:has(.seller) {
+    width: 100%;
+  }
+  .seller {
+    max-width: 65%;
+    gap: 10px;
+  }
+  .seller-face {
+    width: 42px;
+    height: 42px;
+  }
+  .hero .seller h2 {
+    font-size: 23px;
+  }
+  .seller-info {
+    max-width: 100%;
+  }
+  .hero:has(.seller) .mascot {
+    width: 38%;
+    max-height: 175px;
+    background-size: 260px;
+    mask-image: radial-gradient(ellipse at 50% 40%, black 40%, transparent 73%);
+  }
+  .hero button.funds {
+    max-width: 68%;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin: 10px -8px;
+  }
+  .metric {
+    padding: 6px 8px;
+  }
+  .metric b {
+    font-size: 23px;
+  }
+  .range button {
+    padding: 5px 8px;
+  }
+  .sale-caption {
+    gap: 4px 12px;
+  }
+}
+@media (max-width: 530px) {
+  .hero:has(.seller) {
+    padding: 17px 16px;
+  }
+  .seller {
+    max-width: 74%;
+  }
+  .hero:has(.seller) .mascot {
+    right: -2%;
+    width: 32%;
+    background-size: 190px;
+    background-position: center 0;
+    max-height: 125px;
+  }
+  .hero button.funds {
+    max-width: 100%;
+    gap: 6px 9px;
+  }
+  .funds span {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .sales-summary {
+    padding: 15px;
+  }
+  .sales-summary > .between {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .range {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .range button {
+    font-size: 12px;
+    padding: 4px 6px;
+    flex: auto;
+  }
+  .metric span,
+  .sale-caption small {
+    font-size: 12px;
+  }
+  .pager {
+    gap: 10px;
+  }
+  .pager button.line {
+    padding: 6px;
+  }
+  .sale .right {
+    max-width: 48%;
+  }
+  .sale > svg,
+  .pager button svg {
+    display: none;
+  }
+  .sale .right strong,
+  .sale .grow strong {
+    white-space: normal;
+  }
+  .sale .buyer {
+    display: block;
+    margin-left: 0;
+  }
+  .balances td {
+    font-size: 13px;
+  }
+}
+@media (max-width: 390px) {
+  .seller-face {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  .seller {
+    gap: 6px;
+    max-width: 87%;
+  }
+  .hero .seller h2 {
+    font-size: 21px;
+  }
+  .seller-info {
+    font-size: 12px;
+  }
+  .range button {
+    padding-inline: 4px;
+  }
+  .sale-caption {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

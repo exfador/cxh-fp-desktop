@@ -1,0 +1,103 @@
+
+from types import SimpleNamespace
+import socket
+def offline(*args, **kwargs):
+    raise AssertionError("Offline test")
+socket.socket.connect = socket.getaddrinfo = offline
+
+def test_photo(n):
+    return f"https://sfunpay.com/s/avatar/test/cxh-qa-{n}.jpg"
+def test_portrait(n):
+    return f'<div class="avatar-photo" style="background-image: url({test_photo(n)});"></div>' if n != 11 else ""
+
+class TestInbox:
+    id=91
+    @property
+    def active_sales(self):
+        from pathlib import Path
+        return 0 if Path("run/qa-empty").exists() else 2
+    def get_user(self, seller):
+        assert seller in (91,1,2)
+        return SimpleNamespace(id=seller,profile_photo=test_photo(seller),online=True,banned=False,
+            username={91:self.username,1:"Northwind • тест",2:"Andromeda"}[seller],
+            get_lots=lambda:range(38 if seller==91 else 4),
+            get_sorted_lots=lambda mode:range(7 if seller==91 else 2))
+    def get_order(self, key):
+        assert key in ("DEMO0042","SALE0003","MISS0001","WAIT0001")
+        if key == "MISS0001":
+            raise RuntimeError("offline")
+        if key == "WAIT0001":
+            import time
+            time.sleep(.45)
+        buying = key != "SALE0003"
+        return SimpleNamespace(id=key,buyer_id=91 if buying else 1,seller_id=1 if buying else 91,
+            buyer_username=self.username if buying else "Northwind • тест",
+            seller_username="Northwind • тест" if buying else self.username,
+            sum=149.90 if buying else 128.50,currency=SimpleNamespace(name="RUB"),amount=2,
+            short_description="Подписка на 30 дней" if buying else "Тестовый лот <b>&",
+            subcategory=SimpleNamespace(name="Игры · Подписки"),status=SimpleNamespace(name="CLOSED" if buying else "PAID"),
+            review=SimpleNamespace(stars=5) if buying else None,order_secrets=["NOT_FOR_DISPLAY"])
+    def get_sells(self, cursor=None):
+        from Utils.funpay_time import funpay_now
+        from datetime import timedelta
+        from pathlib import Path
+        assert cursor in (None, "second")
+        if Path("run/qa-no-sales").exists():raise RuntimeError("offline")
+        if Path("run/qa-empty").exists():return None,[]
+        rows = []
+        for n in (range(42) if not cursor else range(41,45)):
+            status = "PAID" if n in (0,3) else "REFUNDED" if n in (2,44) else "CLOSED"
+            rows.append(SimpleNamespace(id=f"SALE{n:04d}",status=SimpleNamespace(name=status),
+                currency=SimpleNamespace(name="RUB"),price=125.50+n,
+                date=funpay_now()-timedelta(days=n//2,minutes=1+n),
+                description="Тестовый лот <b>& · 🌟" if n!=3 else "X"*500,
+                html=test_portrait(3+n%4),buyer_id=3+n%4,
+                buyer_username=["Indigo","Skyline","Aurora","Northwind"][n%4],
+                subcategory_name="Тестовая категория"))
+        return ("second" if not cursor else None),rows
+    username="Тестовый магазин"
+    def __init__(self):
+        self.items=[]
+        self.fail=False
+    def get(self):
+        return self
+    def request_chats(self):
+        return [SimpleNamespace(id=n,name=name,last_message_type=None,last_message_text=text,node_msg_id=30+n,unread=n in (7,9),html=f'<a class="contact-item {status}">{test_portrait({12:1,7:2}.get(n,n))}<div class="contact-item-time">{clock}</div></a>') for n,name,text,status,clock in [
+         (12,'Northwind • тест','Получилось, спасибо!','online','15:46'),
+         (7,'Andromeda','Можно оформить сегодня?','online','14:09'),
+         (8,'Tango','Уточните, пожалуйста, сроки','offline','12:21'),
+         (9,'Moonlit','Изображение','offline','10:52'),
+         (10,'Mariner','Спасибо за быстрый ответ','online','09:18'),
+         (11,'Dolce','Всё работает, оставил отзыв','offline','08:20')]]
+    def record(self,n,name,body,ts='15:45:56',system=False,mine=False,auto=False):
+        member = 1 if name=="Northwind • тест" else 2
+        return SimpleNamespace(id=n,interlocutor_id=member,author_id=0 if system else 91 if mine else member,author='FunPay' if system else self.username if mine else name,text=body,html=f'{test_portrait(91 if mine else member)}<div class="chat-msg-date">{ts}</div>',image_link=None,badge='',is_autoreply=auto)
+    def get_chat_history(self,peer,before,name):
+        if before:
+            return [self.record(1,name,"Оплачен заказ #SALE0003.",system=True),
+                    self.record(2,name,"Оплачен заказ #MISS0001.",system=True),
+                    self.record(3,name,"Оплачен заказ #WAIT0001.",system=True)] if before>1 else []
+        if peer!=12: return [self.record(20,name,'Тестовое сообщение <b>текст</b> оплатил заказ #DEMO0042')]
+        return [
+            self.record(21,name,f'Покупатель {self.username} оплатил заказ #DEMO0042. Подписка на 30 дней.\nПосле получения товара подтвердите выполнение заказа.',system=True),
+            self.record(22,name,'Здравствуйте! Подскажите, где посмотреть заказ?',auto=True),
+            self.record(23,name,'Здравствуйте!\n\nОткройте раздел «Мои покупки» и выберите нужный заказ. Если остались вопросы, напишите сюда.','15:45:58',mine=True),
+            self.record(24,name,'Получилось, спасибо!','15:46:05')
+        ]+self.items
+    def send_image(self,peer,image,name):
+        assert peer==12 and image[:4]==bytes((137,80,78,71))
+        self.items.append(self.record(30+len(self.items),name,'Тест PNG',mine=True))
+        return self.items[-1]
+    def send_message(self,peer,text,name):
+        assert peer==12
+        if text=='TEST_FAILURE':raise RuntimeError('No connection')
+        self.items.append(self.record(30+len(self.items),name,text,mine=True))
+        return self.items[-1]
+
+class Cardinal:
+    def __init__(self,*args):
+        self.account=TestInbox()
+    def get_balance(self):
+        return SimpleNamespace(total_rub=2398.75,available_rub=2281.25,
+            total_usd=13.0,available_usd=5.0,total_eur=0.0,available_eur=0.0)
+
